@@ -10,13 +10,14 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel
 
-from api import drift, gaps, ingest as ingest_mod, search as search_mod, store, tracing, workflow
+from api import drift, gaps, ingest as ingest_mod, ratelimit, search as search_mod, store, tracing, workflow
 from evals import runner
 
 app = FastAPI(title="Knowledge Hub API", version="0.3.0",
               description="Governed knowledge units: author, approve, search with citations. Made-up demo data only.\n\n"
                           "Demo note: the acting person (`actor` / `role`) is chosen by the caller, as in the UI's role "
                           "switch. The rights of that person are still checked here, on every action.")
+app.add_middleware(ratelimit.RateLimitMiddleware)
 
 
 @app.exception_handler(PermissionError)

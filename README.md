@@ -37,3 +37,7 @@ This repo blocks a list of terms (kept outside the repo) in file contents, file 
 
 - Local: run `scripts/install-hooks.sh` once, and put the terms, one per line, in `~/.config/kgd/blocked_terms`.
 - CI: the `name-guard` workflow reads the terms from the `BLOCKED_TERMS` repository secret. If no terms are configured, it fails closed.
+
+## Demo rate limit
+
+The public demo has a small in-memory limit per client IP (`api/ratelimit.py`): 30 requests a minute on endpoints that call a model, 3 per 10 minutes on `/scenario/run` and `/eval/full`, 300 a minute on everything else. `/health` is never limited. Over the limit the API returns 429 with `Retry-After`. The UI calls the API from its own server, so UI visitors share one limit, which also caps model spend. Turn it off locally with `KH_RATE_LIMIT=off`.
