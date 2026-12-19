@@ -1,0 +1,20 @@
+name: name-guard
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check history and tree for blocked terms
+        env:
+          BLOCKED_TERMS: ${{ secrets.BLOCKED_TERMS }}
+        run: |
+          chmod +x scripts/name_guard.sh
+          scripts/name_guard.sh history
+          scripts/name_guard.sh tree

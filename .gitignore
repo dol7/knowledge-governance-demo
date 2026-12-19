@@ -1,0 +1,23 @@
+# Secrets and local config
+.env
+.env.*
+!.env.example
+
+# Assistant and editor config
+.claude/
+CLAUDE.md
+.vscode/
+.idea/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Runtime data (rebuilt from seed/ on start)
+*.db
+*.sqlite
+data/
+
+.DS_Store
