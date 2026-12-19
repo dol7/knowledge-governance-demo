@@ -118,11 +118,13 @@ def extract_units(doc_title: str, numbered_lines: dict[int, dict]) -> Extraction
 
 
 SUPPORT_SYSTEM = """You check whether a composed answer is fully supported by the cited approved units.
-A sentence is supported only if its meaning is stated in a unit. Report every sentence that is not."""
+A sentence is supported only if its meaning is stated in a unit or its approved metadata. Report every sentence that is not."""
 
 
 def support_check(answer: str, units: list[dict]) -> SupportCheck:
-    cited = "\n".join(f"[{u['id']}] {u['text']}" for u in units)
+    cited = "\n".join(f"[{u['id']}] (approved metadata: type {u.get('type', 'unknown')}"
+                      f"{'; verbatim, must be read word for word' if u.get('verbatim') else ''}) {u['text']}"
+                      for u in units)
     return claude_parse(CLASSIFY_MODEL, SUPPORT_SYSTEM, f"Units:\n{cited}\n\nAnswer:\n{answer}", SupportCheck)
 
 
@@ -168,7 +170,9 @@ and whether it is short enough to read aloud on a live call. Name the first unsu
 
 
 def judge(answer: str, units: list[dict]) -> JudgeVerdict:
-    cited = "\n".join(f"[{u['id']}] {u['text']}" for u in units)
+    cited = "\n".join(f"[{u['id']}] (approved metadata: type {u.get('type', 'unknown')}"
+                      f"{'; verbatim, must be read word for word' if u.get('verbatim') else ''}) {u['text']}"
+                      for u in units)
     try:
         res = gemini().models.generate_content(
             model=GEMINI_JUDGE_MODEL,
