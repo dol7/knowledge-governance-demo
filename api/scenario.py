@@ -373,31 +373,63 @@ def s11_retire_and_audit() -> dict:
             ]}
 
 
+def s12_conflict() -> dict:
+    """An older FAQ, approved earlier on the author tier, contradicts the disclaimer (made up)."""
+    store.load_units([_fx()["conflict_unit"]])
+    q = "do drug prices change during the plan year"
+    before = search.search("tasha", q)
+    esc = store.rows("SELECT * FROM escalations WHERE kind='conflict' AND status='open' ORDER BY id DESC")
+    u = _disclaimer_unit()
+    refused, why = (_refused(workflow.resolve_conflict, esc[0]["id"], "priya", u["id"], "x") if esc else (False, "no escalation"))
+    out = workflow.resolve_conflict(esc[0]["id"], "dana", u["id"], "Prices can change during the year; the FAQ is wrong.") if esc else {}
+    after = search.search("tasha", q)
+    faq = store.rows("SELECT status FROM units WHERE id='U-RX-090'")[0]["status"]
+    return {"summary": "An older FAQ says prices are fixed for the year; the disclaimer says they can change. Search did "
+                       "not pick a winner: it declined and sent both units to Dana. She kept the disclaimer and withdrew "
+                       "the FAQ, with a note, and the same question is answered again.",
+            "data": {"before": _brief(before), "escalation": esc[0]["units_json"] if esc else None, "decision": out,
+                     "after": _brief(after)},
+            "checks": [
+                _check("search declines and escalates the conflict to the Legal approver",
+                       before["outcome"] == "no_answer" and before.get("escalated_to") == "dana",
+                       ", ".join(before.get("conflicting_units", []))),
+                _check("only the Legal approver can resolve it (refused for the author)", refused, why),
+                _check("the losing unit is withdrawn, with the decision recorded", faq == "withdrawn" and
+                       bool(store.rows("SELECT id FROM audit WHERE action='conflict_resolved' AND actor='dana'"))),
+                _check("the same question is answered again, with the unit Legal kept and never the withdrawn one",
+                       after["outcome"] in ("answer", "composed") and u["id"] in [x["id"] for x in after["units"]]
+                       and "U-RX-090" not in [x["id"] for x in after["units"]],
+                       ", ".join(x["id"] for x in after["units"])),
+            ]}
+
+
 STEPS = [
-    {"id": "S00", "fn": s00_today, "tier": TODAY, "actor": "Advocate today", "great": [],
+    {"id": "S00", "fn": s00_today, "journey": "Current finding journey 1–4; current knowledge journey 3–5", "tier": TODAY, "actor": "Advocate today", "great": [],
      "title": "Today: search the raw files"},
-    {"id": "S01", "fn": s01_extract, "tier": AI_DECIDES, "actor": "Claude (on Priya's request)", "great": ["G1", "G7"],
+    {"id": "S01", "fn": s01_extract, "journey": "Journey A1–A3", "tier": AI_DECIDES, "actor": "Claude (on Priya's request)", "great": ["G1", "G7"],
      "title": "AI extracts and classifies units from the source document"},
-    {"id": "S02", "fn": s02_not_served_yet, "tier": AI_DECIDES, "actor": "Search", "great": ["G7"],
+    {"id": "S02", "fn": s02_not_served_yet, "journey": "Journey B3 (decline); constitution: never answer from an unapproved unit", "tier": AI_DECIDES, "actor": "Search", "great": ["G7"],
      "title": "Nothing unapproved is served"},
-    {"id": "S03", "fn": s03_approve, "tier": HUMAN, "actor": "Priya (author), Dana (Legal)", "great": ["G7"],
+    {"id": "S03", "fn": s03_approve, "journey": "Journey A4–A5 (pause points: author, Legal approver)", "tier": HUMAN, "actor": "Priya (author), Dana (Legal)", "great": ["G7"],
      "title": "Humans approve; legal wording only by Legal"},
-    {"id": "S04", "fn": s04_duplicates, "tier": AI_DECIDES, "actor": "Claude + embeddings", "great": ["G2", "G7"],
+    {"id": "S04", "fn": s04_duplicates, "journey": "Journey A2–A3 (deduplicate; drift proposal with diff)", "tier": AI_DECIDES, "actor": "Claude + embeddings", "great": ["G2", "G7"],
      "title": "AI finds the duplicate wordings"},
-    {"id": "S05", "fn": s05_one_source, "tier": AI_RECOMMENDS, "actor": "Claude recommends, Priya confirms", "great": ["G2", "G7"],
+    {"id": "S05", "fn": s05_one_source, "journey": "Journey A3, A6 (merge suggestion; publish once)", "tier": AI_RECOMMENDS, "actor": "Claude recommends, Priya confirms", "great": ["G2", "G7"],
      "title": "Keep one source: AI recommends, the author confirms"},
-    {"id": "S06", "fn": s06_consume, "tier": AI_DECIDES, "actor": "Advocate and member chat", "great": ["G3"],
+    {"id": "S06", "fn": s06_consume, "journey": "Journey B1, B4, B6 (stretch S1)", "tier": AI_DECIDES, "actor": "Advocate and member chat", "great": ["G3"],
      "title": "The same search: one approved unit, cited, in every channel"},
-    {"id": "S07", "fn": s07_scope, "tier": AI_DECIDES, "actor": "Pharmacy and insurance advocates", "great": ["G4"],
+    {"id": "S07", "fn": s07_scope, "journey": "Journey B2, B5", "tier": AI_DECIDES, "actor": "Pharmacy and insurance advocates", "great": ["G4"],
      "title": "Two roles, answers scoped to each"},
-    {"id": "S08", "fn": s08_gaps, "tier": AI_RECOMMENDS, "actor": "Search, then Claude drafts for Priya", "great": ["G5"],
+    {"id": "S08", "fn": s08_gaps, "journey": "Journey C1–C3, C5; B7 side step (access, human only)", "tier": AI_RECOMMENDS, "actor": "Search, then Claude drafts for Priya", "great": ["G5"],
      "title": "No answer: say so, log it, draft a unit for the author"},
-    {"id": "S09", "fn": s09_legal_revises, "tier": AI_DECIDES, "actor": "Drift check, alert to Dana", "great": ["G6", "G7"],
+    {"id": "S09", "fn": s09_legal_revises, "journey": "Journey D1–D2, D3 case 1 (stretch S2)", "tier": AI_DECIDES, "actor": "Drift check, alert to Dana", "great": ["G6", "G7"],
      "title": "Legal revises the source: the unit is flagged stale"},
-    {"id": "S10", "fn": s10_publish_revision, "tier": HUMAN, "actor": "Dana (Legal)", "great": ["G6", "G7"],
+    {"id": "S10", "fn": s10_publish_revision, "journey": "Journey D3 case 3, D4", "tier": HUMAN, "actor": "Dana (Legal)", "great": ["G6", "G7"],
      "title": "Legal approves: every channel picks up the new unit at once"},
-    {"id": "S11", "fn": s11_retire_and_audit, "tier": HUMAN, "actor": "Dana (Legal)", "great": ["G7"],
+    {"id": "S11", "fn": s11_retire_and_audit, "journey": "Journey A6 (a human retires the old version)", "tier": HUMAN, "actor": "Dana (Legal)", "great": ["G7"],
      "title": "Retire the old version; the audit trail"},
+    {"id": "S12", "fn": s12_conflict, "journey": "Journey B3 (conflict of authority, human only)", "tier": HUMAN, "actor": "Search escalates, Dana (Legal) decides", "great": ["G7"],
+     "title": "A conflict of authority: Legal decides, not the AI"},
 ]
 
 _state = {"next": 0, "run_id": None, "results": []}
@@ -408,7 +440,7 @@ def reset_progress() -> None:
 
 
 def outline() -> dict:
-    return {"steps": [{k: s[k] for k in ("id", "title", "tier", "actor", "great")} for s in STEPS],
+    return {"steps": [{k: s[k] for k in ("id", "title", "tier", "actor", "great", "journey")} for s in STEPS],
             "great": GREAT, "next": _state["next"], "results": _state["results"]}
 
 
@@ -426,7 +458,7 @@ def run_step(n: int) -> dict:
         except Exception as exc:  # a step that breaks is a failed check, shown, never hidden
             out = {"summary": f"Step failed: {type(exc).__name__}: {exc}", "data": {},
                    "checks": [_check("step ran", False, f"{type(exc).__name__}: {exc}")]}
-    res = {"n": n, **{k: s[k] for k in ("id", "title", "tier", "actor", "great")}, **out}
+    res = {"n": n, **{k: s[k] for k in ("id", "title", "tier", "actor", "great", "journey")}, **out}
     _state["results"].append(res)
     _state["next"] = n + 1
     return res
@@ -492,7 +524,7 @@ def render(history: list[dict]) -> str:
     out += ["", f"## Checks that failed in at least one run ({len(flaky)})", ""]
     out += [f"- {c['step']} ({c['tier']}): {c['check']}: passed {c['passed_runs']} of {c['runs']}" for c in flaky] or ["- none"]
     for r in results:
-        out += ["", f"## {r['id']} {r['title']}", f"*{r['tier']} · {r['actor']}*", "", r["summary"], ""]
+        out += ["", f"## {r['id']} {r['title']}", f"*{r['tier']} · {r['actor']} · {r['journey']}*", "", r["summary"], ""]
         for c in r["checks"]:
             n = next(x["passed_runs"] for x in counts if x["step"] == r["id"] and x["check"] == c["name"])
             out.append(f"- {'PASS' if c['passed'] else 'FAIL'} {c['name']} ({n}/{runs} runs)" + (f": {c['detail']}" if c["detail"] else ""))

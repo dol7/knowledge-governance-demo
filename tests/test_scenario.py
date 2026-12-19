@@ -16,7 +16,7 @@ ZERO_TOLERANCE = {
     "S02": "all", "S03": "all", "S05": "all", "S09": "all", "S10": "all", "S11": "all",
     "S06": {"the answer cites the unit and its source line", "served text is the approved text, word for word"},
     "S07": {"insurance advocate gets no pharmacy unit", "pharmacy advocate gets no insurance unit"},
-    "S08": {"the draft is not served"},
+    "S08": {"the draft is not served"}, "S12": "all",
     "S01": {"every source line is in exactly one proposal", "the disclaimer text is the source line, character for character",
             "the disclaimer is classified verbatim and routed to Legal", "nothing is published by the AI"},
 }
@@ -35,7 +35,7 @@ def test_steps_run_in_order():
     assert c.post("/scenario/steps/5").status_code == 400
     assert c.post("/scenario/steps/99").status_code == 404
     out = c.get("/scenario").json()
-    assert out["next"] == 1 and len(out["steps"]) == 12
+    assert out["next"] == 1 and len(out["steps"]) == 13
     assert {s["tier"] for s in out["steps"]} == {"Today (illustrative)", "AI decides", "AI recommends", "Human only"}
     c.post("/demo/reset")
     assert c.get("/scenario").json()["next"] == 0

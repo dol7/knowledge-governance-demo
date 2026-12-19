@@ -13,7 +13,9 @@ st.markdown(
     "reads one, the voice bot cites another, the website shows a third. When Legal revises it, no one can find every "
     "copy. Search \"Rx pricing disclaimer\" today and you get all three, with no way to tell which is current.  \n"
     "**With the platform:** one approved unit, cited, used by every channel, revised in one place.")
-st.caption("Made-up documents and people. Live models. Each step runs on the API and must pass its checks.")
+st.caption("Made-up documents and people. Live models. Each step runs on the API and must pass its checks, and is tagged "
+           "with its step in the Service Design journeys (current journeys, then A author and govern, B find and consume, "
+           "C gap to unit, D drift and stale).")
 
 outline = safe(get, "/scenario", default={"steps": [], "great": {}, "next": 0, "results": []})
 steps, results = outline["steps"], outline["results"]
@@ -121,6 +123,11 @@ def body(r: dict) -> None:
                         f"human only")
     elif sid == "S10":
         channel_cols(d["channels_now"])
+    elif sid == "S12":
+        channel_cols({"tasha: before Legal decides": d["before"], "tasha: after Legal decides": d["after"]})
+        if d.get("decision"):
+            st.markdown(f":orange-badge[Dana decided] kept `{d['decision']['kept']}`, withdrew "
+                        f"{', '.join(d['decision']['withdrawn'])}")
     elif sid == "S11":
         st.dataframe(d["versions"], hide_index=True, width="stretch")
         st.dataframe(d["human_decisions"], hide_index=True, width="stretch")
@@ -133,6 +140,7 @@ for i, s in enumerate(steps):
     with st.expander(f"**{i}. {s['title']}**{status}", expanded=r is not None and i == max(done)):
         st.markdown(f"{TIER_BADGE[s['tier']]} · {s['actor']}" +
                     (f" · shows {', '.join(s['great'])}" if s["great"] else ""))
+        st.markdown(f":gray-badge[Service Design: {s['journey']}]")
         if r is None:
             st.caption("Not run yet.")
             continue

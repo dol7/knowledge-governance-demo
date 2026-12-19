@@ -83,3 +83,33 @@ def test_audit_reasons_and_judges():
     judges = c.get("/eval/judges").json()
     assert judges and all(set(j["current"]) >= {"TPR", "TNR"} for j in judges)
     assert any("T-14" in j["relabelled"] for j in judges)  # the post-hoc relabel is visible, not silent
+
+
+def _open_conflict():
+    """The state search leaves after E-16: the conflicting FAQ is approved and an escalation is open for Dana."""
+    c.post("/demo/fixtures/conflict_unit")
+    from api import store
+    import json
+    return store.execute("INSERT INTO escalations (kind,assigned_to,units_json,query,status,created_at) VALUES (?,?,?,?,?,?)",
+                         ("conflict", "dana", json.dumps(["U-RX-002", "U-RX-090"]), "do drug prices change", "open", store.now()))
+
+
+def test_resolve_conflict_is_human_only_and_withdraws_the_loser():
+    eid = _open_conflict()
+    assert c.post(f"/escalations/{eid}/resolve", json={"actor": "priya", "keep": "U-RX-002", "note": "x"}).status_code == 403
+    assert c.post(f"/escalations/{eid}/resolve", json={"actor": "dana", "keep": "U-RX-002", "note": ""}).status_code == 400
+    assert c.post(f"/escalations/{eid}/resolve", json={"actor": "dana", "keep": "U-X", "note": "x"}).status_code == 400
+    out = c.post(f"/escalations/{eid}/resolve", json={"actor": "dana", "keep": "U-RX-002",
+                                                       "note": "prices can change; the FAQ is wrong"}).json()
+    assert out == {"escalation": eid, "status": "resolved", "kept": "U-RX-002", "withdrawn": ["U-RX-090"]}
+    assert any(u["id"] == "U-RX-090" for u in c.get("/units?status=withdrawn").json())
+    assert c.post(f"/escalations/{eid}/resolve", json={"actor": "dana", "keep": None, "note": "x"}).status_code == 400
+    assert any(a["action"] == "conflict_resolved" and a["actor"] == "dana" for a in c.get("/audit").json())
+
+
+def test_dismissed_conflict_is_not_escalated_again():
+    from api import workflow
+    eid = _open_conflict()
+    out = c.post(f"/escalations/{eid}/resolve", json={"actor": "dana", "note": "different subjects"}).json()
+    assert out["status"] == "dismissed" and out["withdrawn"] == []
+    assert ("U-RX-002", "U-RX-090") in workflow.dismissed_pairs()

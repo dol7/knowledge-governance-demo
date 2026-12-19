@@ -146,3 +146,42 @@ def decide_access(request_id: int, actor: str, grant: bool) -> dict:
     store.execute("UPDATE access_requests SET status=?, decided_by=? WHERE id=? AND status='pending'", (status, actor, request_id))
     store.audit(actor, f"access_{status}", f"request:{request_id}")
     return {"request": request_id, "status": status}
+
+
+# ---------- Conflict of authority (journey B3): human only ----------
+
+def resolve_conflict(escalation_id: int, actor: str, keep: str | None, note: str) -> dict:
+    """The Legal approver resolves two approved units that contradict each other.
+    keep=<unit id>: that unit stands and the other is withdrawn (it stops being served at once).
+    keep=None: not a conflict; both stand, and search stops escalating this pair.
+    A note is required either way: the decision must be explainable later."""
+    _require(actor, "resolve_conflict")
+    rows = store.rows("SELECT * FROM escalations WHERE id=? AND kind='conflict'", (escalation_id,))
+    if not rows:
+        raise KeyError(f"no conflict escalation {escalation_id}")
+    esc = rows[0]
+    if esc["status"] != "open":
+        raise ValueError(f"escalation {escalation_id} is {esc['status']}")
+    if not (note or "").strip():
+        raise ValueError("a note is required to resolve a conflict")
+    units = json.loads(esc["units_json"])
+    if keep is not None and keep not in units:
+        raise ValueError(f"keep must be one of {units} or empty (both stand)")
+    withdrawn = [u for u in units if keep is not None and u != keep]
+    for u in withdrawn:
+        store.execute("UPDATE units SET status='withdrawn' WHERE id=?", (u,))
+        store.audit(actor, "withdraw_conflicting", u, {"escalation": escalation_id, "kept": keep, "note": note})
+    status = "resolved" if keep else "dismissed"
+    # Close every open escalation for the same pair (search may have raised it more than once).
+    for e in store.rows("SELECT id, units_json FROM escalations WHERE kind='conflict' AND status='open'"):
+        if sorted(json.loads(e["units_json"])) == sorted(units):
+            store.execute("UPDATE escalations SET status=? WHERE id=?", (status, e["id"]))
+    store.audit(actor, f"conflict_{status}", f"escalation:{escalation_id}",
+                {"units": units, "kept": keep, "withdrawn": withdrawn, "note": note})
+    return {"escalation": escalation_id, "status": status, "kept": keep, "withdrawn": withdrawn}
+
+
+def dismissed_pairs() -> set[tuple[str, str]]:
+    """Pairs the Legal approver ruled are not in conflict; search does not escalate them again."""
+    return {tuple(sorted(json.loads(e["units_json"]))) for e in
+            store.rows("SELECT units_json FROM escalations WHERE kind='conflict' AND status='dismissed'")}

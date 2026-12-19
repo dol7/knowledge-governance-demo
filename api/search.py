@@ -112,9 +112,12 @@ def _decline(role: str, query: str, why: str, extra: dict | None = None) -> dict
 
 def _conflict(shortlist: list[dict], chosen: list[str]) -> list[str] | None:
     vecs = {u["id"]: retrieval._unit_vecs([u])[0] for u in shortlist}
+    ruled = workflow.dismissed_pairs()  # the Legal approver said these are not in conflict
     for a in chosen:
         for b in shortlist:
             if b["id"] == a or float(vecs[a] @ vecs[b["id"]]) < dedup.CANDIDATE_THRESHOLD:
+                continue
+            if tuple(sorted([a, b["id"]])) in ruled:
                 continue
             ua = next(u for u in shortlist if u["id"] == a)
             if dedup.label_pair(ua["text"], b["text"]).label == "contradicts":

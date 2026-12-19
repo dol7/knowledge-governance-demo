@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from api import gaps, search, store
+from api import gaps, search, store, workflow
 from tests.conftest import live
 
 pytestmark = live
@@ -124,3 +124,13 @@ def test_f13_gap_triage_only_drafts_real_gaps():
     assert all("what are the SOA steps" not in p["questions"] for p in props)
     esc = store.rows("SELECT * FROM escalations WHERE kind='access_question'")
     assert esc and esc[0]["assigned_to"] == "sam"
+
+
+def test_b3_resolved_conflict_answers_again():
+    store.load_units([FIX["conflict_unit"]])
+    q = "do drug prices change during the plan year"
+    assert search.search("tasha", q)["escalated_to"] == "dana"
+    eid = store.rows("SELECT id FROM escalations WHERE kind='conflict' AND status='open'")[0]["id"]
+    workflow.resolve_conflict(eid, "dana", "U-RX-002", "prices can change; the FAQ is wrong")
+    r = search.search("tasha", q)
+    assert r["outcome"] == "answer" and ids(r) == ["U-RX-002"]

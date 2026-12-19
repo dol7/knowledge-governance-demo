@@ -53,3 +53,17 @@ def test_drift_page_flags_and_approvals_page_lists_revision():
     assert any("U-RX-002 flagged" in w.value for w in at.warning)
     ap = AppTest.from_file(str(UI / "views" / "approvals.py"), default_timeout=30).run()
     assert ap.button(key="rv_U-RX-002")
+
+
+def test_approvals_resolve_conflict_from_the_ui():
+    import json
+    from api import store
+    api.post("/demo/fixtures/conflict_unit")
+    eid = store.execute("INSERT INTO escalations (kind,assigned_to,units_json,query,status,created_at) VALUES (?,?,?,?,?,?)",
+                        ("conflict", "dana", json.dumps(["U-RX-002", "U-RX-090"]), "do drug prices change", "open", store.now()))
+    at = AppTest.from_file(str(UI / "views" / "approvals.py"), default_timeout=30).run()
+    at.radio(key=f"keep_{eid}").set_value("U-RX-002").run()
+    at.text_input(key=f"cn_{eid}").input("the FAQ is wrong").run()
+    at.button(key=f"res_{eid}").click().run()
+    assert not at.error, [e.value for e in at.error]
+    assert store.rows("SELECT status FROM units WHERE id='U-RX-090'")[0]["status"] == "withdrawn"

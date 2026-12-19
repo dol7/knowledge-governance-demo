@@ -406,6 +406,18 @@ def escalations(status: str | None = None) -> list[dict]:
     return _decode(store.rows(sql + " ORDER BY id DESC", params))
 
 
+class ResolveRequest(BaseModel):
+    actor: str = "dana"
+    keep: str | None = None  # the unit that stands; leave out to rule "not a conflict, both stand"
+    note: str
+
+
+@app.post("/escalations/{escalation_id}/resolve")
+def resolve_conflict(escalation_id: int, body: ResolveRequest) -> dict:
+    """Human only: the Legal approver resolves a conflict of authority between two approved units."""
+    return workflow.resolve_conflict(escalation_id, body.actor, body.keep, body.note)
+
+
 @app.get("/audit")
 def audit(limit: int = Query(200, ge=1, le=1000)) -> list[dict]:
     """The append-only audit log, newest first."""

@@ -67,9 +67,32 @@ with tabs[2]:
     esc = safe(get, "/escalations", default=[])
     if not esc:
         st.caption("No conflicts or alerts.")
+    units_by_id = {u["id"]: u for u in safe(get, "/units", default=[])}
     for e in esc:
-        st.markdown(f"- **{e['kind']}** · to {e['assigned_to']} · units {', '.join(e['units'] or [])} · "
-                    f"{e['status']}" + (f" · question: _{e['query']}_" if e.get("query") else ""))
+        if e["kind"] == "conflict" and e["status"] == "open":
+            with st.container(border=True):
+                st.markdown(f":red-badge[Conflict of authority] #{e['id']} · raised by the question _{e['query']}_")
+                st.caption("Two approved units contradict each other. Search declines this question until you decide. "
+                           "Human only: the AI never picks a winner.")
+                pair = e["units"] or []
+                for col, uid in zip(st.columns(len(pair) or 1), pair):
+                    u = units_by_id.get(uid, {})
+                    col.markdown(f"**{u.get('title', uid)}** · `{uid}` v{u.get('version', '?')}")
+                    col.markdown(f"> {u.get('text', '')}")
+                    col.caption(f"Approved by {u.get('approved_by')} · effective {u.get('effective')}")
+                options = [None] + pair
+                keep = st.radio("Decision", options, key=f"keep_{e['id']}", format_func=lambda x, p=pair:
+                                "Not a conflict: both stand" if x is None else
+                                f"Keep {x}, withdraw {', '.join(y for y in p if y != x)}")
+                note = st.text_input("Note (required)", key=f"cn_{e['id']}")
+                if st.button("Resolve", key=f"res_{e['id']}", type="primary"):
+                    out = act("", post, f"/escalations/{e['id']}/resolve", {"actor": actor, "keep": keep, "note": note})
+                    if out:
+                        st.success(f"{out['status'].capitalize()}. Withdrawn: {', '.join(out['withdrawn']) or 'none'}.")
+                        st.rerun()
+        else:
+            st.markdown(f"- **{e['kind']}** · to {e['assigned_to']} · units {', '.join(e['units'] or [])} · "
+                        f"{e['status']}" + (f" · {e['query']}" if e.get("query") else ""))
 
 with tabs[3]:
     units = safe(get, "/units", default=[])
