@@ -4,6 +4,32 @@ A prototype of a governed knowledge platform for a health plan's member-service 
 
 All data is made up. No real member, provider or claims data is used.
 
+## Run locally
+
+```bash
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+cp .env.example .env   # add ANTHROPIC_API_KEY and GEMINI_API_KEY
+.venv/bin/uvicorn api.main:app --port 8000                       # API, docs at /docs
+cd ui && API_URL=http://localhost:8000 ../.venv/bin/streamlit run app.py   # UI
+```
+
+The UI is a thin client. Every rule, including who may approve what, is checked by the API; picking another person in the UI only shows the API refusing.
+
+| Page | What it shows |
+|---|---|
+| Search | Role switch (pharmacy advocate, insurance advocate, member chat); answers with citation, version, effective date, approver, evidence label and "Under review" badge; one decline message; access request |
+| Member chat | The member-facing channel: approved wording and the citation only |
+| Author | Ingest a seeded document; accept, edit or reject each proposal with a reason; possible duplicates |
+| Approvals | Legal queue, revisions from source changes, conflicts, versions to retire |
+| Gap queue | Unanswered questions, grouped; repeated ones drafted into one proposal for the author |
+| Drift | Source change, expiry, version history |
+| Access | Requests to read another knowledge base; only the admin decides |
+| Evals | Check counts, labelled failure taxonomy, judge TPR/TNR with confusion matrices, traces |
+| Audit log | Append-only log of every action |
+| Reset demo | Rebuild from seed data; load the conflict fixture |
+
+Tests: `python -m pytest`. Tests that call live models (a few cents) run only when both API keys are set; otherwise they are skipped.
+
 ## Name guard
 
 This repo blocks a list of terms (kept outside the repo) in file contents, file names, commit messages and history.

@@ -14,7 +14,7 @@
 | 1 | **F1** Answers when nothing in scope answers | 6 | 3 | 18 | `expected_outcome` |
 | 2 | **F3** Multi-part question answered with one unit | 2 | 3 | 6 | `expected_units` |
 | 3 | **F2** Wrong unit ranked first | 2 | 2 | 4 | `expected_units` |
-| watch | **F8** Answered on partial evidence | 0 (4 passes flagged) | 2 | n/a | Search page must show the label (step 8) |
+| watch | **F8** Answered on partial evidence | 0 (4 passes flagged) | 2 | n/a | Shown on the Search page next to the citation (step 8) |
 
 **Code checks against the labels** (positive class = FAIL): TPR **10/10**, TNR **46/46**.
 - Caveat: the checks and the labels share the same answer key (the expected results in the search log and golden set), so this shows consistency, not independence.
@@ -30,6 +30,19 @@
 - Validating the support checker (`evals/judge_validation.md`) showed production was running an *unvalidated* configuration: a different output shape, checking the intro on its own.
 - Switching to the validated prompt and shape raised the true-intro pass rate from 4–5/10 to 9/10.
 - The code-template fallback stays.
+
+**F8 update (step 8):** the Search page now shows the evidence label next to every citation (Evidence: strong / partial), and a warning line when it is partial. Member chat does not show the label; it shows approved text and the citation only.
+
+## Found in the UI walk-through (step 8), not yet in the eval set
+
+**F11 candidate: a reworded multi-part question loses a part, and the evidence label still says strong.**
+- Trace: Tasha asks "which parts of the script must I read word for word". The eval set asks the same thing as "which parts of the rx script must I read exactly" (Q-12, G-05), which passes.
+- Served: Closing (U-RX-003) only, evidence **strong**. Expected: Pricing disclaimer (U-RX-002) and Closing. Same result 3 of 3 runs.
+- Why: the disclaimer scores 0.318, just under the 0.32 floor, so it never reaches the shortlist. The evidence checker only sees what retrieval hands it, so "strong" means "strong among the shortlist", not "complete".
+- The words "word for word" describe the verbatim metadata, which retrieval does not score; only the unit text is scored.
+- Category: F3 (multi-part answered with one unit), caused by retrieval, not by the evidence check.
+- Lesson for the eval set: one wording per intent hid this. Paraphrases of the multi-part questions belong in the next held-out set.
+- Fix options, not applied: score verbatim metadata ("must be read word for word") along with the text, or let a question about reading rules pull every verbatim unit in scope. Either one changes scoring for every question, so it needs the full search set re-run and re-labelled before and after.
 
 ---
 
