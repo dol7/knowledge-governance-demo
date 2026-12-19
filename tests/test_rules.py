@@ -13,7 +13,7 @@ from api import governance, ingest, llm, store  # noqa: E402
 def fake_extractor(title, lines):
     """Stands in for the model so the rules can be tested alone: a correct split of DOC-RX-001."""
     return llm.Extraction(units=[
-        llm.ProposedUnit(lines=[1], title="Greeting", type="greeting", domain="call_handling", tags=["opening"],
+        llm.ProposedUnit(lines=[1], title="Greeting", type="procedure", domain="call_handling", tags=["opening"],
                          legal_or_clinical=False, confidence=0.97),
         llm.ProposedUnit(lines=[2], title="Pricing disclaimer", type="verbatim", domain="pricing", tags=["disclaimer"],
                          legal_or_clinical=True, confidence=0.98),

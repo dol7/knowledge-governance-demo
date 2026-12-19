@@ -29,7 +29,7 @@ class LLMUnavailable(RuntimeError):
 
 # ---------- Schemas (strict: every field required) ----------
 
-UnitType = Literal["verbatim", "policy", "procedure", "faq", "greeting"]
+UnitType = Literal["verbatim", "policy", "procedure", "faq"]
 Domain = Literal["pricing", "benefits", "eligibility", "coverage", "enrollment", "call_handling", "appointments", "other"]
 
 
