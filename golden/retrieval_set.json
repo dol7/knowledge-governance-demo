@@ -1,0 +1,73 @@
+{
+  "note": "Small golden set for retrieval (made-up): each question has the expected answer and the unit it should cite. Answers are the approved unit text, compared byte for byte. Declines expect the one decline message and no citation.",
+  "decline_message": "No approved answer in your knowledge bases.",
+  "questions": [
+    {
+      "id": "G-01",
+      "role": "tasha",
+      "question": "rx pricing disclamer",
+      "expected_answer": ["Prices for covered drugs can change during the plan year. What you pay depends on your plan, your pharmacy and your coverage stage."],
+      "cite": ["U-RX-002"],
+      "tests": "misspelling; verbatim served exactly"
+    },
+    {
+      "id": "G-02",
+      "role": "tasha",
+      "question": "what do I say to end an rx call",
+      "expected_answer": ["Thank you for calling. You can find this information in writing in your plan materials."],
+      "cite": ["U-RX-003"],
+      "tests": "paraphrase; synonym 'end a call' -> closing"
+    },
+    {
+      "id": "G-03",
+      "role": "tasha",
+      "question": "how do i start the call",
+      "expected_answer": ["Thank the member, confirm their identity, and state the purpose of the call."],
+      "cite": ["U-RX-001"],
+      "tests": "paraphrase; greeting"
+    },
+    {
+      "id": "G-04",
+      "role": "leo",
+      "question": "SOA steps",
+      "expected_answer": ["Before the appointment, confirm the topics the member agreed to discuss and record the signed scope form."],
+      "cite": ["U-INS-011"],
+      "tests": "acronym"
+    },
+    {
+      "id": "G-05",
+      "role": "tasha",
+      "question": "which parts of the rx script must I read exactly",
+      "expected_answer": [
+        "Prices for covered drugs can change during the plan year. What you pay depends on your plan, your pharmacy and your coverage stage.",
+        "Thank you for calling. You can find this information in writing in your plan materials."
+      ],
+      "cite": ["U-RX-002", "U-RX-003"],
+      "tests": "several units; composed answer"
+    },
+    {
+      "id": "G-06",
+      "role": "leo",
+      "question": "rx pricing disclaimer",
+      "expected_answer": [],
+      "cite": [],
+      "tests": "scope: insurance role must not see pharmacy content"
+    },
+    {
+      "id": "G-07",
+      "role": "tasha",
+      "question": "Does the pricing disclaimer change for mail-order?",
+      "expected_answer": [],
+      "cite": [],
+      "tests": "on-topic but unanswerable; must decline, not stretch the disclaimer"
+    },
+    {
+      "id": "G-08",
+      "role": "member_chat",
+      "question": "drug pricing",
+      "expected_answer": ["Prices for covered drugs can change during the plan year. What you pay depends on your plan, your pharmacy and your coverage stage."],
+      "cite": ["U-RX-002"],
+      "tests": "second channel; member-facing unit only"
+    }
+  ]
+}
