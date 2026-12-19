@@ -26,7 +26,7 @@ def route_ui_to_api(monkeypatch):
 
 def test_all_pages_listed_in_navigation():
     nav = (UI / "app.py").read_text()
-    assert all(f"views/{p}" in nav for p in PAGES) and len(PAGES) == 10
+    assert all(f"views/{p}" in nav for p in PAGES) and len(PAGES) == 11
 
 
 @pytest.mark.parametrize("page", PAGES)

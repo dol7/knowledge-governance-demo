@@ -14,4 +14,4 @@ fa = c1.multiselect("Actor", actors)
 fx = c2.multiselect("Action", actions)
 rows = [r for r in log if (not fa or r["actor"] in fa) and (not fx or r["action"] in fx)]
 st.dataframe([{"time": r["ts"], "actor": r["actor"], "action": r["action"], "target": r["target"],
-               "detail": r["detail"]} for r in rows], hide_index=True, use_container_width=True)
+               "detail": r["detail"]} for r in rows], hide_index=True, width="stretch")

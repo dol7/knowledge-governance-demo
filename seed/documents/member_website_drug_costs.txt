@@ -1,0 +1,4 @@
+# Member website: Drug costs page
+# doc_id: DOC-RX-003 | knowledge_base: pharmacy | version: 4 | effective: 2025-03-15 | owner: Digital team
+1 [Verbatim (Legal)] Drug prices can change during the plan year. Your cost depends on your plan and your pharmacy.
+2 Call the number on your member ID card if you have questions about your costs.

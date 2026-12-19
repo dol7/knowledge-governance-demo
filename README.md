@@ -17,6 +17,7 @@ The UI is a thin client. Every rule, including who may approve what, is checked 
 
 | Page | What it shows |
 |---|---|
+| Scenario | The brief's scenario step by step: one disclaimer in three documents with three wordings becomes one approved unit, cited in every channel, revised once. Each step says who decides (AI decides / AI recommends / Human only) and shows its checks |
 | Search | Role switch (pharmacy advocate, insurance advocate, member chat); answers with citation, version, effective date, approver, evidence label and "Under review" badge; one decline message; access request |
 | Member chat | The member-facing channel: approved wording and the citation only |
 | Author | Ingest a seeded document; accept, edit or reject each proposal with a reason; possible duplicates |

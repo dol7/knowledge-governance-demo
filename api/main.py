@@ -155,6 +155,8 @@ FIXTURES = ("conflict_unit", "source_edit_disclaimer", "expire_disclaimer")
 def demo_reset(state: str = Query("baseline", pattern="^(baseline|empty)$")) -> dict:
     """Rebuild the store from seed/. `baseline` = seeded approved units; `empty` = documents only."""
     store.reset() if state == "baseline" else store.empty()
+    from api import scenario
+    scenario.reset_progress()
     return {"state": state, "units": len(store.rows("SELECT id FROM units"))}
 
 
@@ -438,3 +440,35 @@ def eval_trace_labels() -> list[dict]:
     import csv
     from evals import recount_taxonomy
     return list(csv.DictReader(recount_taxonomy.LABELS.open(encoding="utf-8")))
+
+
+# ---------- The brief's scenario (guided run and eval) ----------
+
+from api import scenario  # noqa: E402
+
+
+@app.get("/scenario")
+def scenario_outline() -> dict:
+    """The scenario's steps, who decides each (AI decides / AI recommends / Human only), and results so far."""
+    return scenario.outline()
+
+
+@app.post("/scenario/steps/{n}")
+def scenario_step(n: int) -> dict:
+    """Run one step on the current state. Step 0 starts over from documents only. Live models."""
+    if not 0 <= n < len(scenario.STEPS):
+        raise HTTPException(404, f"steps 0 to {len(scenario.STEPS) - 1}")
+    return scenario.run_step(n)
+
+
+@app.post("/scenario/run")
+def scenario_run(runs: int = Query(1, ge=1, le=3)) -> dict:
+    """Run the whole scenario from scratch `runs` times; per-check pass counts across runs. Writes the report."""
+    return scenario.run_all(runs)
+
+
+@app.get("/scenario/report", response_class=PlainTextResponse)
+def scenario_report() -> str:
+    if not scenario.REPORT.exists():
+        raise HTTPException(404, "no scenario run yet: POST /scenario/run")
+    return scenario.REPORT.read_text(encoding="utf-8")

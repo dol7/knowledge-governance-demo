@@ -6,8 +6,11 @@ from client import API_URL, ApiError, get
 st.set_page_config(page_title="Knowledge Hub", layout="wide")
 
 pages = {
+    "Story": [
+        st.Page("views/scenario.py", title="Scenario", icon=":material/play_circle:", default=True),
+    ],
     "Use": [
-        st.Page("views/search.py", title="Search", icon=":material/search:", default=True),
+        st.Page("views/search.py", title="Search", icon=":material/search:"),
         st.Page("views/member_chat.py", title="Member chat", icon=":material/chat:"),
     ],
     "Govern": [

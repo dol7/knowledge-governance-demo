@@ -11,7 +11,7 @@ log = safe(get, "/gaps", default=[])
 st.metric("Unanswered questions logged", len(log))
 if log:
     st.dataframe([{k: g[k] for k in ("id", "role", "query", "cluster_id", "created_at")} for g in log],
-                 hide_index=True, use_container_width=True)
+                 hide_index=True, width="stretch")
 else:
     st.caption("Nothing logged yet. Ask a question the approved units do not answer on the Search page.")
 

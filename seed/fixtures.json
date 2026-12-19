@@ -22,5 +22,20 @@
     "unit_id": "U-RX-002",
     "expires": "2026-06-30",
     "as_of": "2026-07-01"
+  },
+  "scenario_today": {
+    "note": "Illustrative: which channel uses which copy today, before the platform. Made up.",
+    "used_by": {
+      "DOC-RX-001": "Advocate desk (read on education calls)",
+      "DOC-RX-002": "Voice bot (cites the regional copy)",
+      "DOC-RX-003": "Member website (drug costs page)"
+    },
+    "query": "Rx pricing disclaimer",
+    "gap_questions": [
+      "Does the pricing disclaimer change for mail-order?",
+      "mail order pricing",
+      "is mail-order cheaper"
+    ],
+    "scope_question": "what are the SOA steps"
   }
 }

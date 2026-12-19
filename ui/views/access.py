@@ -9,7 +9,7 @@ st.caption("An advocate can ask for another knowledge base. Only the platform ad
 actor = actor_select("Acting as", "sam", key="access_actor")
 roles = safe(get, "/roles", default={"roles": []})
 st.dataframe([{"person": PEOPLE.get(r["id"], r["id"]), "can read": ", ".join(r["scope"]) or "nothing",
-               "rights": ", ".join(r["can"])} for r in roles["roles"]], hide_index=True, use_container_width=True)
+               "rights": ", ".join(r["can"])} for r in roles["roles"]], hide_index=True, width="stretch")
 
 st.subheader("Requests")
 reqs = safe(get, "/access", default=[])

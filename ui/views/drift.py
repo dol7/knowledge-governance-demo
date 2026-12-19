@@ -38,9 +38,9 @@ units = safe(get, "/units", default=[])
 st.dataframe([{"id": u["id"], "title": u["title"], "status": u["status"], "version": u["version"],
                "under review": bool(u["under_review"]), "verbatim": bool(u["verbatim"]), "effective": u["effective"],
                "expires": u["expires"], "approved by": u["approved_by"], "channels": ", ".join(u["channels"])}
-              for u in units], hide_index=True, use_container_width=True)
+              for u in units], hide_index=True, width="stretch")
 
 uid = st.selectbox("Version history for", [u["id"] for u in units])
 if uid:
-    st.dataframe(safe(get, f"/units/{uid}/versions", default=[]), hide_index=True, use_container_width=True,
+    st.dataframe(safe(get, f"/units/{uid}/versions", default=[]), hide_index=True, width="stretch",
                  column_order=["version", "status", "text", "effective", "approved_by", "text_hash"])
