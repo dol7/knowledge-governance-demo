@@ -18,7 +18,7 @@ load_dotenv()
 EXTRACT_MODEL = os.environ.get("KH_EXTRACT_MODEL", "claude-sonnet-5-5")
 CLASSIFY_MODEL = os.environ.get("KH_CLASSIFY_MODEL", "claude-haiku-5-5")
 GEMINI_EMBED_MODEL = os.environ.get("GEMINI_EMBED_MODEL", "gemini-embedding-001")
-GEMINI_JUDGE_MODEL = os.environ.get("GEMINI_JUDGE_MODEL", "gemini-2.5-flash")
+GEMINI_JUDGE_MODEL = os.environ.get("GEMINI_JUDGE_MODEL", "gemini-3.5-flash-lite")
 
 T = TypeVar("T", bound=BaseModel)
 

@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from typing import Callable, Optional
 
-from . import governance, llm, store
+from . import dedup, governance, llm, store
 
 Extractor = Callable[[str, dict], "llm.Extraction"]
 
@@ -29,7 +29,7 @@ def _valid_split(ext: llm.Extraction, lines: dict[int, dict]) -> bool:
 
 
 def ingest(doc_id: str, actor: str, extractor: Optional[Extractor] = None,
-           force_uncertain_line: Optional[int] = None) -> list[dict]:
+           force_uncertain_line: Optional[int] = None, check_duplicates: bool = True) -> list[dict]:
     doc = store.document(doc_id)
     lines: dict[int, dict] = doc["lines"]
     extractor = extractor or llm.extract_units
@@ -65,5 +65,12 @@ def ingest(doc_id: str, actor: str, extractor: Optional[Extractor] = None,
                         "domain": u.domain, "tags": u.tags, "confidence": confidence, "route": route,
                         "routing_reasons": reasons, "text": text, "text_hash": h,
                         "source_hash": store.text_hash(text)})
-    store.audit(actor, "ingest", doc_id, {"proposals": [c["id"] for c in created], "note": note})
+    try:
+        pairs = dedup.compare_document(doc_id) if check_duplicates else []
+    except llm.LLMUnavailable as exc:
+        pairs, note = [], (note or "") + f" duplicate check unavailable ({exc})"
+    by_line = {p["new_line"]: p for p in pairs}
+    for c in created:
+        c["pairs"] = [by_line[n] for n in c["lines"] if n in by_line]
+    store.audit(actor, "ingest", doc_id, {"proposals": [c["id"] for c in created], "pairs": len(pairs), "note": note})
     return created

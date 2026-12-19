@@ -1,0 +1,11 @@
+import os
+import tempfile
+
+import pytest
+from dotenv import load_dotenv
+
+load_dotenv()
+os.environ.setdefault("KH_DB_PATH", os.path.join(tempfile.mkdtemp(), "test.db"))
+
+live = pytest.mark.skipif(not (os.environ.get("ANTHROPIC_API_KEY") and os.environ.get("GEMINI_API_KEY")),
+                          reason="live model test: needs ANTHROPIC_API_KEY and GEMINI_API_KEY")

@@ -1,11 +1,7 @@
 """Deterministic rule tests: no model calls. Model quality is measured separately by the golden-set run."""
-import json
-import os
-import tempfile
 
 import pytest
 
-os.environ["KH_DB_PATH"] = os.path.join(tempfile.mkdtemp(), "test.db")
 
 from api import governance, ingest, llm, store  # noqa: E402
 
@@ -34,37 +30,37 @@ def by_line(props):
 
 
 def test_verbatim_copied_byte_exact_from_source():
-    props = by_line(ingest.ingest("DOC-RX-001", "priya", extractor=fake_extractor))
+    props = by_line(ingest.ingest("DOC-RX-001", "priya", extractor=fake_extractor, check_duplicates=False))
     for n in (2, 4):
         assert props[n]["text"] == store.source_line("DOC-RX-001", n)["text"]
         assert props[n]["text_hash"] == store.text_hash(store.source_line("DOC-RX-001", n)["text"])
 
 
 def test_e02_unmarked_legal_line_still_routed_to_legal_by_domain():
-    p = by_line(ingest.ingest("DOC-RX-001", "priya", extractor=fake_extractor))[3]
+    p = by_line(ingest.ingest("DOC-RX-001", "priya", extractor=fake_extractor, check_duplicates=False))[3]
     assert p["route"] == "legal"
     assert any("pricing" in r for r in p["routing_reasons"])
 
 
 def test_e03_uncertain_tier_defaults_to_legal():
-    p = by_line(ingest.ingest("DOC-RX-001", "priya", extractor=fake_extractor, force_uncertain_line=1))[1]
+    p = by_line(ingest.ingest("DOC-RX-001", "priya", extractor=fake_extractor, force_uncertain_line=1, check_duplicates=False))[1]
     assert p["route"] == "legal"
     assert any("uncertain" in r for r in p["routing_reasons"])
 
 
 def test_greeting_goes_to_author_when_nothing_triggers():
-    assert by_line(ingest.ingest("DOC-RX-001", "priya", extractor=fake_extractor))[1]["route"] == "author"
+    assert by_line(ingest.ingest("DOC-RX-001", "priya", extractor=fake_extractor, check_duplicates=False))[1]["route"] == "author"
 
 
 def test_nothing_published_on_ingest():
-    ingest.ingest("DOC-RX-001", "priya", extractor=fake_extractor)
+    ingest.ingest("DOC-RX-001", "priya", extractor=fake_extractor, check_duplicates=False)
     assert store.rows("SELECT COUNT(*) n FROM units")[0]["n"] == 0
 
 
 def test_model_failure_fails_safe_to_legal():
     def broken(title, lines):
         raise llm.LLMUnavailable("down")
-    props = ingest.ingest("DOC-RX-001", "priya", extractor=broken)
+    props = ingest.ingest("DOC-RX-001", "priya", extractor=broken, check_duplicates=False)
     assert len(props) == 4 and all(p["route"] == "legal" for p in props)
 
 
@@ -72,7 +68,7 @@ def test_invalid_split_fails_safe():
     def bad(title, lines):
         return llm.Extraction(units=[llm.ProposedUnit(lines=[1, 2], title="x", type="policy", domain="other",
                                                       tags=[], legal_or_clinical=False, confidence=0.99)])
-    props = ingest.ingest("DOC-RX-001", "priya", extractor=bad)
+    props = ingest.ingest("DOC-RX-001", "priya", extractor=bad, check_duplicates=False)
     assert len(props) == 4 and all(p["route"] == "legal" for p in props)
 
 
