@@ -53,7 +53,8 @@ def test_e10_e11_scope_declines_without_revealing(role, query):
 def test_e12_composed_answer():
     r = search.search("tasha", "which parts of the rx script must I read exactly")
     assert r["outcome"] == "composed" and sorted(ids(r)) == ["U-RX-002", "U-RX-003"]
-    assert r["support_check"] in ("pass", None)
+    assert r["intro"]  # always an intro: a checked model sentence, or the code template
+    assert r["support_check"] == "pass" or r["intro_source"] == "code template"
     assert_byte_exact(r)
 
 

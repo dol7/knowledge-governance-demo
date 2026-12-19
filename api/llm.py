@@ -7,11 +7,14 @@ Verbatim text never passes through a model: extraction returns line numbers, and
 from __future__ import annotations
 
 import os
+import time
 from typing import Literal, Optional, TypeVar
 
 import anthropic
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
+
+from . import tracing
 
 load_dotenv()
 
@@ -79,6 +82,13 @@ def claude() -> anthropic.Anthropic:
 
 
 def claude_parse(model: str, system: str, user: str, schema: type[T], effort: str = "low") -> T:
+    t0 = time.perf_counter()
+
+    def _rec(ok: bool, resp=None, note: str | None = None) -> None:
+        u = getattr(resp, "usage", None)
+        tracing.record_call(schema.__name__, model, int((time.perf_counter() - t0) * 1000),
+                            getattr(u, "input_tokens", 0) or 0, getattr(u, "output_tokens", 0) or 0, ok, note)
+
     try:
         resp = claude().messages.parse(
             model=model,
@@ -89,13 +99,18 @@ def claude_parse(model: str, system: str, user: str, schema: type[T], effort: st
             output_format=schema,
         )
     except anthropic.RateLimitError as exc:
+        _rec(False, note="rate limited")
         raise LLMUnavailable(f"rate limited: {exc}") from exc
     except anthropic.APIStatusError as exc:
+        _rec(False, note=f"API error {exc.status_code}")
         raise LLMUnavailable(f"API error {exc.status_code}") from exc
     except anthropic.APIConnectionError as exc:
+        _rec(False, note="connection error")
         raise LLMUnavailable("connection error") from exc
     if resp.stop_reason == "refusal" or resp.parsed_output is None:
+        _rec(False, resp, f"stop_reason={resp.stop_reason}")
         raise LLMUnavailable(f"no structured output (stop_reason={resp.stop_reason})")
+    _rec(True, resp)
     return resp.parsed_output
 
 
@@ -158,10 +173,13 @@ def gemini():
 
 def embed(texts: list[str]) -> list[list[float]]:
     """Embeddings for blended retrieval and duplicate detection."""
+    t0 = time.perf_counter()
     try:
         res = gemini().models.embed_content(model=GEMINI_EMBED_MODEL, contents=texts)
+        tracing.record_call("embed", GEMINI_EMBED_MODEL, int((time.perf_counter() - t0) * 1000), note=f"{len(texts)} texts")
         return [e.values for e in res.embeddings]
     except Exception as exc:  # surfaced, never silent: callers fall back to keyword-only and say so
+        tracing.record_call("embed", GEMINI_EMBED_MODEL, int((time.perf_counter() - t0) * 1000), ok=False)
         raise LLMUnavailable(f"embedding failed: {exc}") from exc
 
 
@@ -169,16 +187,21 @@ JUDGE_PROMPT = """You are an evaluator. Decide if the ANSWER is fully supported 
 and whether it is short enough to read aloud on a live call. Name the first unsupported sentence, if any."""
 
 
-def judge(answer: str, units: list[dict]) -> JudgeVerdict:
+def judge(answer: str, units: list[dict], extra_rule: str = "") -> JudgeVerdict:
     cited = "\n".join(f"[{u['id']}] (approved metadata: type {u.get('type', 'unknown')}"
                       f"{'; verbatim, must be read word for word' if u.get('verbatim') else ''}) {u['text']}"
                       for u in units)
+    t0 = time.perf_counter()
     try:
         res = gemini().models.generate_content(
             model=GEMINI_JUDGE_MODEL,
-            contents=f"{JUDGE_PROMPT}\n\nUNITS:\n{cited}\n\nANSWER:\n{answer}",
+            contents=f"{JUDGE_PROMPT}{chr(10) + extra_rule if extra_rule else ''}\n\nUNITS:\n{cited}\n\nANSWER:\n{answer}",
             config={"response_mime_type": "application/json", "response_schema": JudgeVerdict},
         )
+        um = getattr(res, "usage_metadata", None)
+        tracing.record_call("judge", GEMINI_JUDGE_MODEL, int((time.perf_counter() - t0) * 1000),
+                            getattr(um, "prompt_token_count", 0) or 0, getattr(um, "candidates_token_count", 0) or 0)
         return res.parsed if isinstance(res.parsed, JudgeVerdict) else JudgeVerdict.model_validate_json(res.text)
     except Exception as exc:
+        tracing.record_call("judge", GEMINI_JUDGE_MODEL, int((time.perf_counter() - t0) * 1000), ok=False)
         raise LLMUnavailable(f"judge failed: {exc}") from exc

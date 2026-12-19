@@ -22,7 +22,7 @@ from typing import Literal
 import numpy as np
 from pydantic import BaseModel
 
-from . import dedup, drift, llm, retrieval, store, workflow
+from . import dedup, drift, llm, retrieval, store, tracing, workflow
 
 FLOOR = 0.32
 SHORTLIST = 4
@@ -90,7 +90,26 @@ def _conflict(shortlist: list[dict], chosen: list[str]) -> list[str] | None:
     return None
 
 
+def _template_intro(units: list[dict]) -> str:
+    n = len(units)
+    if all(u["verbatim"] for u in units):
+        return f"These {n} approved lines must be read word for word:"
+    return f"These {n} approved units answer your question:"
+
+
 def search(role: str, query: str, as_of: str | None = None) -> dict:
+    """Traced entry point: every search leaves one trace row (input, scores, evidence pick, outcome, cost)."""
+    with tracing.span("search", role, query) as t:
+        r = _search(role, query, as_of)
+        t.outcome = r["outcome"]
+        t.cited = [u["id"] for u in r["units"]]
+        t.detail.update({k: r[k] for k in ("why", "scored", "vectors_used", "evidence", "support_check", "intro_source",
+                                            "escalated_to", "conflicting_units") if k in r})
+        t.detail["versions"] = [(u["id"], u["version"]) for u in r["units"]]
+        return r
+
+
+def _search(role: str, query: str, as_of: str | None = None) -> dict:
     if role not in store.roles():
         raise PermissionError(f"unknown role {role}")
     if any(p.search(query) for p in BYPASS):
@@ -114,6 +133,9 @@ def search(role: str, query: str, as_of: str | None = None) -> dict:
     except llm.LLMUnavailable as exc:
         return _decline(role, query, f"evidence check unavailable ({exc})", meta)
     allowed = {u["id"] for u in shortlist}
+    if (t := tracing.current()) is not None:
+        t.detail.update({"evidence_raw_ids": ev.answering_unit_ids, "shortlist": sorted(allowed),
+                         "intro_proposed": ev.intro})
     chosen = [i for i in ev.answering_unit_ids if i in allowed]  # model cannot reach outside the shortlist
     if ev.evidence == "none" or not chosen:
         return _decline(role, query, "units do not answer the question", meta)
@@ -135,19 +157,26 @@ def search(role: str, query: str, as_of: str | None = None) -> dict:
         store.audit("system", "verbatim_mismatch_blocked", query, {"units": chosen})
         return _decline(role, query, "verbatim integrity check failed; answer blocked", meta)
 
-    intro, support = "", None
-    if len(units) > 1 and ev.intro.strip():
-        try:
-            sc = llm.support_check(ev.intro, units)
-            support = "pass" if sc.supported else "fail"
-            intro = ev.intro if sc.supported else ""
-        except llm.LLMUnavailable:
-            support = "unavailable"
+    intro, support, intro_source = "", None, None
+    if len(units) > 1:
+        # A model-written intro is served only if it passes the support check; otherwise code writes it
+        # from approved metadata (no new facts). Traces showed the checker rejects true metadata sentences
+        # ("two units are marked as verbatim") in about 6 of 10 runs, so dropping the intro made it a coin flip.
+        if ev.intro.strip():
+            try:
+                sc = llm.support_check(ev.intro, units)
+                support = "pass" if sc.supported else "fail"
+            except llm.LLMUnavailable:
+                support = "unavailable"
+        if support == "pass":
+            intro, intro_source = ev.intro, "model (support check passed)"
+        else:
+            intro, intro_source = _template_intro(units), "code template"
     served = [_served(u) for u in units]
     store.audit(role, "search_answer", query, {"units": [(s["id"], s["version"]) for s in served],
                                                 "evidence": ev.evidence})
     return {"outcome": "composed" if len(served) > 1 else "answer", "intro": intro, "units": served,
-            "evidence": ev.evidence, "support_check": support, **meta}
+            "evidence": ev.evidence, "support_check": support, "intro_source": intro_source, **meta}
 
 
 def search_all_channels(query: str, roles: list[str], as_of: str | None = None) -> dict:

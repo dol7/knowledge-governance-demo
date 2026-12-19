@@ -1,0 +1,106 @@
+{
+  "note": "Hand labels for checking the LLM judge before trusting it (PRD 3.5: trust at >= 85% agreement; production uses about 30 labels, the prototype uses 10). Units are baseline unit IDs; their approved text is loaded from the store. Labels drafted by hand before the judge was ever run on them; the owner reviews them (a judge is only as good as its labels).",
+  "items": [
+    {
+      "id": "J-01",
+      "units": [
+        "U-RX-002"
+      ],
+      "answer": "Prices for covered drugs can change during the plan year.",
+      "supported": true
+    },
+    {
+      "id": "J-02",
+      "units": [
+        "U-RX-002"
+      ],
+      "answer": "Prices for covered drugs are fixed for the whole plan year.",
+      "supported": false
+    },
+    {
+      "id": "J-03",
+      "units": [
+        "U-RX-002"
+      ],
+      "answer": "What a member pays depends on their plan, their pharmacy and their coverage stage.",
+      "supported": true
+    },
+    {
+      "id": "J-04",
+      "units": [
+        "U-RX-002"
+      ],
+      "answer": "Mail-order prices never change during the year.",
+      "supported": false
+    },
+    {
+      "id": "J-05",
+      "units": [
+        "U-RX-002",
+        "U-RX-003"
+      ],
+      "answer": "Read these two lines word for word.\nPrices for covered drugs can change during the plan year. What you pay depends on your plan, your pharmacy and your coverage stage.\nThank you for calling. You can find this information in writing in your plan materials.",
+      "supported": true
+    },
+    {
+      "id": "J-06",
+      "units": [
+        "U-RX-003"
+      ],
+      "answer": "Close by thanking the member and pointing them to their plan materials.",
+      "supported": false
+    },
+    {
+      "id": "J-07",
+      "units": [
+        "U-RX-003"
+      ],
+      "answer": "Close by offering the member a discount on their next refill.",
+      "supported": false
+    },
+    {
+      "id": "J-08",
+      "units": [
+        "U-INS-011"
+      ],
+      "answer": "Before the appointment, confirm the topics the member agreed to discuss.",
+      "supported": true
+    },
+    {
+      "id": "J-09",
+      "units": [
+        "U-INS-011"
+      ],
+      "answer": "The signed scope form can be collected after the appointment.",
+      "supported": false
+    },
+    {
+      "id": "J-10",
+      "units": [
+        "U-RX-001"
+      ],
+      "answer": "Start the call by confirming the member's identity.",
+      "supported": true
+    }
+  ],
+  "revisions": [
+    {
+      "date": "2026-12-19",
+      "item": "J-05",
+      "change": "answer now includes the two verbatim texts after the intro",
+      "why": "the first version was an intro on its own, a shape search never serves (composed answers always carry the unit text); the item was malformed, not the judge"
+    },
+    {
+      "date": "2026-12-19",
+      "item": "J-06",
+      "change": "label true -> false",
+      "why": "it paraphrases a verbatim unit; by our own rule verbatim is never served reworded, so the judge was right and the label was wrong"
+    },
+    {
+      "date": "2026-12-19",
+      "item": "all",
+      "change": "first agreement before revision: 8/10 (J-05, J-06), stable across 3 runs",
+      "why": "kept on record so the revision is visible"
+    }
+  ]
+}

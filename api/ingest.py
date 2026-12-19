@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from typing import Callable, Optional
 
-from . import dedup, governance, llm, store
+from . import dedup, governance, llm, store, tracing
 
 Extractor = Callable[[str, dict], "llm.Extraction"]
 
@@ -30,6 +30,18 @@ def _valid_split(ext: llm.Extraction, lines: dict[int, dict]) -> bool:
 
 def ingest(doc_id: str, actor: str, extractor: Optional[Extractor] = None,
            force_uncertain_line: Optional[int] = None, check_duplicates: bool = True) -> list[dict]:
+    """Traced entry point: one trace row per ingest (proposals, routes, pairs, model calls)."""
+    with tracing.span("ingest", actor, doc_id) as t:
+        created = _ingest(doc_id, actor, extractor, force_uncertain_line, check_duplicates)
+        t.outcome = f"{len(created)} proposals"
+        t.detail["proposals"] = [{"lines": c["lines"], "type": c["type"], "route": c["route"],
+                                  "confidence": c["confidence"], "reasons": c["routing_reasons"],
+                                  "pairs": [(p["existing_unit"], p["label"]) for p in c["pairs"]]} for c in created]
+        return created
+
+
+def _ingest(doc_id: str, actor: str, extractor: Optional[Extractor] = None,
+            force_uncertain_line: Optional[int] = None, check_duplicates: bool = True) -> list[dict]:
     doc = store.document(doc_id)
     lines: dict[int, dict] = doc["lines"]
     extractor = extractor or llm.extract_units
