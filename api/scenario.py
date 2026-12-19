@@ -281,9 +281,18 @@ def s08_gaps() -> dict:
     mine = next((p for p in proposals if set(qs) <= set(p["questions"])), None)
     status = store.rows("SELECT status FROM proposals WHERE id=?", (mine["proposal"],))[0]["status"] if mine else None
     again = search.search("tasha", qs[0])
-    return {"summary": "Three questions no approved unit answers. Search said so each time and logged them; Claude "
-                       "grouped them and drafted one proposed unit for Priya's queue. It is not served until a human approves.",
-            "data": {"asked": {q: _brief(r) for q, r in asked.items()}, "proposals": proposals},
+    log = store.rows("SELECT role, query, triage, triage_units_json FROM gap_log ORDER BY id")
+    known = {_fx()["scenario_today"]["query"].lower(), _fx()["scenario_today"]["scope_question"].lower()}
+    drafted_known = [q for p in proposals for q in p["questions"] if q.lower() in known]
+    access = store.rows("SELECT * FROM escalations WHERE kind='access_question' AND assigned_to='sam'")
+    return {"summary": "Before drafting, every logged question was sorted. Questions answered since approval need nothing; "
+                       "questions answered in a knowledge base the asker can't read went to Sam (granting access is human "
+                       "only). The real gap, three questions no approved unit answers, was grouped into one draft for "
+                       "Priya's queue. It is not served until a human approves.",
+            "data": {"asked": {q: _brief(r) for q, r in asked.items()}, "proposals": proposals,
+                     "triage": [{"role": g["role"], "query": g["query"], "sorted as": g["triage"],
+                                 "units": json.loads(g["triage_units_json"] or "[]")} for g in log],
+                     "access_questions": [a["query"] for a in access]},
             "checks": [
                 _check("each unanswerable question is declined with the next step",
                        all(r["outcome"] == "no_answer" and r.get("next_step") for r in asked.values())),
@@ -291,6 +300,10 @@ def s08_gaps() -> dict:
                        f"{len(proposals)} draft(s): " + " | ".join(str(p['questions']) for p in proposals)),
                 _check("the draft waits in the author's queue", status == "pending"),
                 _check("the draft is not served", again["outcome"] == "no_answer"),
+                _check("no draft for a question that approved units already answer (here or in another knowledge base)",
+                       not drafted_known, ", ".join(drafted_known) or "none"),
+                _check("questions answered in another knowledge base go to the admin as a question", len(access) >= 1,
+                       "; ".join(a["query"] for a in access)),
             ]}
 
 

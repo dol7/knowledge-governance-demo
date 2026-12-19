@@ -104,3 +104,23 @@ def test_e24_one_unit_two_channels():
     assert out["tasha"]["units"][0]["text_hash"] == out["member_chat"]["units"][0]["text_hash"]
     for r in out.values():
         assert_byte_exact(r)
+
+
+def test_f12_plan_terms_reach_the_evidence_check():
+    # An extracted title without the acronym: retrieval found it before the fix, but the evidence check refused it.
+    store.execute("UPDATE units SET title='Confirm and record scope of appointment before meeting' WHERE id='U-INS-011'")
+    r = search.search("leo", "what are the SOA steps")
+    assert r["outcome"] == "answer" and ids(r) == ["U-INS-011"]
+
+
+def test_f13_gap_triage_only_drafts_real_gaps():
+    assert search.search("tasha", "what are the SOA steps")["outcome"] == "no_answer"   # answered in insurance
+    for q in ["Does the pricing disclaimer change for mail-order?", "is mail-order cheaper"]:
+        assert search.search("tasha", q)["outcome"] == "no_answer"
+    props = gaps.propose_from_gaps()
+    tri = {g["query"]: g["triage"] for g in store.rows("SELECT query, triage FROM gap_log")}
+    assert tri["what are the SOA steps"] == "other_kb"
+    assert all(v == "content_gap" for k, v in tri.items() if "mail" in k)
+    assert all("what are the SOA steps" not in p["questions"] for p in props)
+    esc = store.rows("SELECT * FROM escalations WHERE kind='access_question'")
+    assert esc and esc[0]["assigned_to"] == "sam"

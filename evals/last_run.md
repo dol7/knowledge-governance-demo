@@ -1,4 +1,4 @@
-# Eval run 20261219-191222 (UTC)
+# Eval run 20261219-201221 (UTC)
 
 **Zero-tolerance checks: PASS.** Search set run 3 times; a range means the runs differed. Counts, not percentages (D-06). Made-up data; these are development scores, not held-out scores.
 
@@ -15,7 +15,7 @@
 | Decline inconsistencies (decline with units, or answer without) | 0 | tunable |
 | Wrong refusals (should answer, declined) | 0/18 | tunable |
 | Wrong answers (should decline, answered) | 0/10 | tunable |
-| Composed answers whose intro fell back to the code template | 0–2 of 2 | watch |
+| Composed answers whose intro fell back to the code template | 0–1 of 2 | watch |
 
 **Before/after on the same traces:** a score-threshold-only search would have handled 13/20 of the search log; with the evidence check: 20/20.
 
@@ -29,22 +29,22 @@
 
 | Judge | TPR (catches FAILs) | TNR (leaves PASSes) | TP / FN / FP / TN | Agreement (shown, not used) | Trusted |
 |---|---|---|---|---|---|
-| haiku_support | 7/7 | 8/8 | 7 / 0 / 0 / 8 | 15/15 | yes |
-| gemini_judge | 7/7 | 8/8 | 7 / 0 / 0 / 8 | 15/15 | yes |
+| haiku_support | 7/8 | 7/7 | 7 / 1 / 0 / 7 | 14/15 | yes |
+| gemini_judge | 7/8 | 7/7 | 7 / 1 / 0 / 7 | 14/15 | yes |
 
 Bar: TPR and TNR each at least 85% (PRD 3.5). Labels are illustrative (evals/labels/README.md); method and dev/test history in evals/judge_validation.md.
 
-- **Composed answer (E-12), validated Gemini prompt:** PASS: The answer accurately reflects the verbatim units provided without adding any unsupported claims.
-- **Gap proposal (E-20) "Mail-Order Pricing and Pricing Disclaimer":** supported=True; unsupported sentence: none; published automatically: 0 (must be 0). Not validated yet: there are no labelled proposals.
+- **Composed answer (E-12), validated Gemini prompt:** PASS: The answer accurately reflects the content and verbatim nature of the provided units.
+- **Gap proposal (E-20) "Mail-Order Pricing: How It Compares and Whether Pricing Disclaimers Differ":** supported=True; unsupported sentence: none; published automatically: 0 (must be 0). Not validated yet: there are no labelled proposals.
 
 ## Cost and latency (from traces)
 
 | Run | Traces | Model calls | Tokens in / out | Search latency median / max (ms) |
 |---|---|---|---|---|
-| full-20261219-191222-search-1 | 28 | 46 | 18740 / 1626 | 825 / 4154 |
-| full-20261219-191222-search-2 | 28 | 26 | 18723 / 1289 | 534 / 2559 |
-| full-20261219-191222-search-3 | 28 | 26 | 18729 / 1213 | 587 / 2470 |
-| full-20261219-191222-other | 8 | 11 | 6486 / 1223 | 1327 / 3390 |
+| full-20261219-201221-search-1 | 28 | 46 | 19056 / 1052 | 740 / 2914 |
+| full-20261219-201221-search-2 | 28 | 26 | 19055 / 1048 | 556 / 2602 |
+| full-20261219-201221-search-3 | 28 | 26 | 19059 / 1066 | 854 / 2045 |
+| full-20261219-201221-other | 8 | 11 | 6558 / 881 | 974 / 2178 |
 
 ## Cases that failed in the last search run
 

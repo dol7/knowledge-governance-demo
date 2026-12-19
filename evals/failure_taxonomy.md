@@ -44,7 +44,7 @@
 - Lesson for the eval set: one wording per intent hid this. Paraphrases of the multi-part questions belong in the next held-out set.
 - Fix options, not applied: score verbatim metadata ("must be read word for word") along with the text, or let a question about reading rules pull every verbatim unit in scope. Either one changes scoring for every question, so it needs the full search set re-run and re-labelled before and after.
 
-## Found by the brief's scenario run (`evals/scenario_last_run.md`), not fixed yet
+## Found by the brief's scenario run (`evals/scenario_last_run.md`); F12 and F13 fixed
 
 The scenario starts from documents only, so the units, titles and tags are extracted by Claude, not hand-written as in the
 baseline. Three runs: **47, 44, 44 of 48 checks**. Every governance check passed in every run (Human only 13/13, nothing
@@ -52,12 +52,19 @@ unapproved served, verbatim exact, scope never leaked, the revision reached ever
 
 | Candidate | What happened | Runs | Category | Why the eval set missed it | Fix option (not applied) |
 |---|---|---|---|---|---|
-| **F12** Plan terms don't reach the evidence check | Leo's "what are the SOA steps" declined although the SOA unit scored 0.70 | 0 of 3 passed (declined 5 of 5 in a probe) | wrong refusal (E-14) | The baseline unit's hand-written title contains "SOA"; the extracted title says "scope of appointment" only. Synonyms expand the query for retrieval, but the evidence checker sees the raw query | Give the evidence checker the expanded query ("SOA = scope of appointment") |
-| **F13** The gap queue mixes three kinds of "no answer" | Questions declined before approval (S02) and out of scope (S07) were grouped with a real gap, and Claude drafted units for "Rx pricing disclaimer" and "SOA steps" | failed 2 of 3 | wrong recommendation (AI recommends; a human would reject) | The E-20 test ran on a clean gap log | Before drafting, drop questions an approved unit now answers, and route "answered in another knowledge base" to the admin as an access question (brief p. 12: granting access is human only) |
+| **F12** Plan terms don't reach the evidence check (**fixed**) | Leo's "what are the SOA steps" declined although the SOA unit scored 0.70 | 0 of 3 passed (declined 5 of 5 in a probe) | wrong refusal (E-14) | The baseline unit's hand-written title contains "SOA"; the extracted title says "scope of appointment" only. Synonyms expand the query for retrieval, but the evidence checker sees the raw query | Give the evidence checker the expanded query ("SOA = scope of appointment") |
+| **F13** The gap queue mixes three kinds of "no answer" (**fixed**) | Questions declined before approval (S02) and out of scope (S07) were grouped with a real gap, and Claude drafted units for "Rx pricing disclaimer" and "SOA steps" | failed 2 of 3 | wrong recommendation (AI recommends; a human would reject) | The E-20 test ran on a clean gap log | Before drafting, drop questions an approved unit now answers, and route "answered in another knowledge base" to the admin as an access question (brief p. 12: granting access is human only) |
 | **F14** A short keyword query is over-answered | "mail order pricing" served the pricing disclaimer in 1 of 3 runs (2 of 5 in a probe) | 2 of 3 passed | F1 (answers when nothing answers) | In the baseline, the extra approved unit (line 3, "drug prices can change before they fill") is still waiting for Legal, so it isn't a candidate | Tighten the evidence prompt's keyword rule: a keyword names one subject; a qualifier the units don't cover (mail order) means none |
 
 Also seen in a probe, not in the three runs: "Rx pricing disclaimer" composed the disclaimer with line 3 in 2 of 5 searches
 (S06 passed 3 of 3 runs). Same cause as F14: line 3 is approved in the scenario and pending in the baseline.
+
+**Fixes and before/after (same scenario, 3 runs each; same search set, 3 runs each):**
+- **F12 fixed:** the evidence checker now gets the question with plan terms spelled out ("SOA" → "scope of appointment"), from the same synonym list retrieval uses (`search.question_text`). S07 "insurance advocate gets the SOA unit": **0 of 3 → 3 of 3**. Regression test: `test_f12_plan_terms_reach_the_evidence_check`.
+- **F13 fixed:** before anything is drafted, every logged question is sorted (`gaps.triage`): *answered now* (no draft), *answered in another knowledge base* (an access question to the admin, since granting access is human only), or *content gap* (clustered, drafted). New S08 checks, passing **3 of 3**: no draft for an already-answered question; out-of-scope questions go to the admin. Regression test: `test_f13_gap_triage_only_drafts_real_gaps`.
+- **Scenario:** 47, 44, 44 of 48 → **50, 50, 47 of 50** (2 checks added for F13). The one remaining miss (S08, 1 of 3 runs) is F14: "mail order pricing" was answered, so only two of the three questions reached the gap queue.
+- **Search set, unchanged:** search log 20/20, golden 8/8, zero-tolerance checks pass, wrong refusals 0/18, wrong answers 0/10 (before and after).
+- **Open:** F11 and F14 (both change ranking for every question).
 
 **Lesson:** a fixed baseline hides failures that appear once the AI writes the titles and a different set of units is
 approved. The scenario run is now part of the evals, reported in ranges across runs like the search set.

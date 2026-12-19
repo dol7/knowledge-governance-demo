@@ -343,11 +343,19 @@ def search_channels(body: ChannelsRequest) -> dict:
 
 @app.get("/gaps")
 def gap_log() -> list[dict]:
-    return store.rows("SELECT * FROM gap_log ORDER BY id")
+    return _decode(store.rows("SELECT * FROM gap_log ORDER BY id"))
+
+
+@app.post("/gaps/triage")
+def gap_triage() -> dict:
+    """Sort logged questions: answered now / answered in another knowledge base (a question for the admin) /
+    content gap. Only content gaps are clustered and drafted."""
+    return gaps.triage()
 
 
 @app.post("/gaps/cluster")
 def gap_cluster() -> list[dict]:
+    gaps.triage()
     return gaps.cluster()
 
 

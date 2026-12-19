@@ -97,6 +97,11 @@ def body(r: dict) -> None:
     elif sid in ("S06", "S07"):
         channel_cols(d)
     elif sid == "S08":
+        if d.get("triage"):
+            st.markdown("**Every logged question, sorted first**")
+            st.dataframe(d["triage"], hide_index=True, width="stretch")
+        for q in d.get("access_questions", []):
+            st.markdown(f":orange-badge[To Sam, admin] {q}")
         for q, res in d["asked"].items():
             st.markdown(f"- _{q}_ → {res['message'] or ', '.join(u['id'] for u in res['units'])}")
         for p in d["proposals"]:

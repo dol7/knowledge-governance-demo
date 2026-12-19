@@ -35,7 +35,8 @@ CREATE TABLE proposals (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, doc_id 
   routing_reasons_json TEXT, status TEXT, decided_by TEXT, reason TEXT, note TEXT, payload_json TEXT, created_at TEXT);
 CREATE TABLE pairs (id INTEGER PRIMARY KEY AUTOINCREMENT, new_doc_id TEXT, new_line INTEGER, existing_unit TEXT,
   label TEXT, similarity REAL, diff_json TEXT, status TEXT);
-CREATE TABLE gap_log (id INTEGER PRIMARY KEY AUTOINCREMENT, role TEXT, query TEXT, created_at TEXT, cluster_id INTEGER);
+CREATE TABLE gap_log (id INTEGER PRIMARY KEY AUTOINCREMENT, role TEXT, query TEXT, created_at TEXT, cluster_id INTEGER,
+  triage TEXT, triage_units_json TEXT);
 CREATE TABLE access_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, role TEXT, knowledge_base TEXT, status TEXT,
   decided_by TEXT, created_at TEXT);
 CREATE TABLE escalations (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, assigned_to TEXT, units_json TEXT,

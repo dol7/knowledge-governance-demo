@@ -55,6 +55,37 @@ EVIDENCE_SYSTEM = """You check whether approved knowledge units answer an advoca
   Otherwise an empty string. Never restate or paraphrase unit text."""
 
 
+def question_text(query: str) -> str:
+    """The question as the evidence checker sees it. Learned plan terms (synonyms, acronyms) are spelled out,
+    so the checker can match "SOA" to a unit that says "scope of appointment" (F12)."""
+    expanded = retrieval.expand(query)
+    if expanded.strip() != query.lower().strip():
+        return f"{query}\n(Plan terms spelled out: {expanded})"
+    return query
+
+
+def _evidence(query: str, shortlist: list[dict]) -> Evidence:
+    units_txt = "\n".join(
+        f"[{u['id']}] {u['title']} (type: {u['type']}"
+        f"{'; must be read word for word' if u['verbatim'] else ''}): {u['text']}" for u in shortlist)
+    return llm.claude_parse(llm.CLASSIFY_MODEL, EVIDENCE_SYSTEM, f"Question: {question_text(query)}\n\nUnits:\n{units_txt}",
+                            Evidence)
+
+
+def answering_units(query: str, units: list[dict]) -> list[str]:
+    """Which of `units` answer `query`, by the same scoring, floor and evidence check as search.
+    Internal only: no answer is served, nothing is logged. Used to sort the gap queue (F13)."""
+    if not units:
+        return []
+    ranked, _ = retrieval.score(query, units)
+    shortlist = [u for u in ranked[:SHORTLIST] if u["score"] >= FLOOR]
+    if not shortlist:
+        return []
+    ev = _evidence(query, shortlist)
+    allowed = {u["id"] for u in shortlist}
+    return [] if ev.evidence == "none" else [i for i in ev.answering_unit_ids if i in allowed]
+
+
 def _served(u: dict) -> dict:
     payload = {k: u[k] for k in ("id", "title", "type", "knowledge_base", "text", "text_hash", "version",
                                  "effective", "approved_by", "verbatim")}
@@ -134,12 +165,9 @@ def _search(role: str, query: str, as_of: str | None = None) -> dict:
         ev = Evidence(answering_unit_ids=[shortlist[0]["id"]], evidence="strong", intro="")
     else:
         ev = None
-    units_txt = "\n".join(
-        f"[{u['id']}] {u['title']} (type: {u['type']}"
-        f"{'; must be read word for word' if u['verbatim'] else ''}): {u['text']}" for u in shortlist)
     if ev is None:
         try:
-            ev = llm.claude_parse(llm.CLASSIFY_MODEL, EVIDENCE_SYSTEM, f"Question: {query}\n\nUnits:\n{units_txt}", Evidence)
+            ev = _evidence(query, shortlist)
         except llm.LLMUnavailable as exc:
             return _decline(role, query, f"evidence check unavailable ({exc})", meta)
     allowed = {u["id"] for u in shortlist}
