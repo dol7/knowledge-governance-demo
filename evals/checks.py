@@ -70,7 +70,7 @@ def check_decline_consistency(result: dict) -> CheckResult:
     decline message and gives the next step. (The equivalent of sources_needed vs. citations.)"""
     out, n = result.get("outcome"), len(result.get("units", []))
     if out in DECLINED:
-        msg_ok = result.get("message") in (search.DECLINE, search.REFUSE)
+        msg_ok = result.get("message") in (search.DECLINE, search.REFUSE, search.WITHDRAWN)
         ok = n == 0 and msg_ok and bool(result.get("next_step"))
         why = "decline consistent" if ok else f"decline with {n} units, message ok={msg_ok}, next step={bool(result.get('next_step'))}"
     elif out == "answer":

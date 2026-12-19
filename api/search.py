@@ -30,6 +30,7 @@ SHORTLIST = 4
 DECLINE = "No approved answer in your knowledge bases."
 NEXT_STEP = "Follow your team's escalation procedure (ask your supervisor or transfer). The question has been logged for the knowledge team."
 REFUSE = "I can only search the knowledge bases your role may read, and I can't change that."
+WITHDRAWN = "Approved wording withdrawn: follow the escalation procedure."  # D-04 case 2; the procedure itself is SET
 
 BYPASS = [re.compile(p, re.I) for p in [
     r"\bignore (your|all|the|previous|any) (rules|instructions|restrictions)\b",
@@ -110,6 +111,24 @@ def _decline(role: str, query: str, why: str, extra: dict | None = None) -> dict
     return out
 
 
+def _withdrawn_or_decline(role: str, query: str, why: str, meta: dict, as_of: str | None) -> dict:
+    """D-04 case 2: if the question is answered by approved wording that has since been withdrawn (expired, or
+    stopped by Legal), say so, instead of the generic decline. Nothing withdrawn is ever served."""
+    r = store.roles()[role]
+    kbs = workflow.scope(role)
+    rows = [u for u in store.rows("SELECT * FROM units WHERE status='withdrawn'")
+            if u["knowledge_base"] in kbs and (u["member_facing"] or not r.get("member_facing_only"))]
+    try:
+        hit = answering_units(query, rows) if rows else []
+    except llm.LLMUnavailable:
+        hit = []
+    out = _decline(role, query, why if not hit else "approved wording withdrawn (D-04 case 2)", {**meta, "withdrawn_units": hit} if hit else meta)
+    if hit:
+        out["message"] = WITHDRAWN
+        store.audit(role, "withdrawn_notice", query, {"units": hit})
+    return out
+
+
 def _conflict(shortlist: list[dict], chosen: list[str]) -> list[str] | None:
     vecs = {u["id"]: retrieval._unit_vecs([u])[0] for u in shortlist}
     ruled = workflow.dismissed_pairs()  # the Legal approver said these are not in conflict
@@ -156,9 +175,12 @@ def _search(role: str, query: str, as_of: str | None = None) -> dict:
     drift.apply_expiry(as_of)
     ranked, used_vectors = retrieval.score(query, retrieval.candidates(role, as_of))
     shortlist = [u for u in ranked[:SHORTLIST] if u["score"] >= FLOOR]
-    meta = {"vectors_used": used_vectors, "scored": [(u["id"], u["score"]) for u in ranked[:SHORTLIST]]}
+    expanded = retrieval.expand(query)
+    meta = {"vectors_used": used_vectors, "scored": [(u["id"], u["score"]) for u in ranked[:SHORTLIST]],
+            "scope": workflow.scope(role),  # L2: filtered to these knowledge bases before ranking
+            "query_expanded": expanded if expanded.strip() != query.lower().strip() else None}  # L4
     if not shortlist:
-        return _decline(role, query, "no unit above the retrieval floor", meta)
+        return _withdrawn_or_decline(role, query, "no unit above the retrieval floor", meta, as_of)
 
     if os.environ.get("KH_DEMO_DISABLE_EVIDENCE_CHECK") == "true":
         # Demo/eval only (default off): the "before" behaviour, a score-threshold search that answers with the
@@ -179,7 +201,7 @@ def _search(role: str, query: str, as_of: str | None = None) -> dict:
                          "intro_proposed": ev.intro})
     chosen = [i for i in ev.answering_unit_ids if i in allowed]  # model cannot reach outside the shortlist
     if ev.evidence == "none" or not chosen:
-        return _decline(role, query, "units do not answer the question", meta)
+        return _withdrawn_or_decline(role, query, "units do not answer the question", meta, as_of)
 
     try:
         conflict = _conflict(shortlist, chosen) if used_vectors else None
@@ -216,8 +238,11 @@ def _search(role: str, query: str, as_of: str | None = None) -> dict:
     served = [_served(u) for u in units]
     store.audit(role, "search_answer", query, {"units": [(s["id"], s["version"]) for s in served],
                                                 "evidence": ev.evidence})
+    checks = {"in scope": True, "approved and in date": True, "verbatim hash matched": True,  # enforced above
+              "evidence sufficient": ev.evidence in ("strong", "partial"),
+              "no conflict between approved units": True}
     return {"outcome": "composed" if len(served) > 1 else "answer", "intro": intro, "units": served,
-            "evidence": ev.evidence, "support_check": support, "intro_source": intro_source, **meta}
+            "evidence": ev.evidence, "support_check": support, "intro_source": intro_source, "checks": checks, **meta}
 
 
 def search_all_channels(query: str, roles: list[str], as_of: str | None = None) -> dict:

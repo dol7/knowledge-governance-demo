@@ -27,9 +27,19 @@ def show(res: dict) -> None:
                        f"sent to {PEOPLE[res['escalated_to']]}.")
         if res["outcome"] == "refuse":
             st.caption(f"Your knowledge bases: {', '.join(res.get('scope', [])) or 'none'}")
-    with st.expander("Why this result (trace detail)"):
-        st.json({k: res.get(k) for k in ("outcome", "why", "evidence", "scored", "vectors_used", "support_check",
-                                          "intro_source") if k in res})
+    with st.expander("How this answer was found (plan, iterations, checks)"):
+        st.markdown(f"**Plan:** searched only {', '.join(res.get('scope') or []) or 'no'} knowledge base(s), "
+                    "approved and in-date units only, then ranked by keyword and meaning.")
+        if res.get("query_expanded"):
+            st.markdown(f"**Iterations:** plan terms spelled out as _{res['query_expanded']}_.")
+        if res.get("scored"):
+            st.markdown("**Top units considered:** " + ", ".join(f"`{i}` {s:.2f}" for i, s in res["scored"]))
+        if res.get("checks"):
+            st.markdown("**Checks:** " + " · ".join(f"{':green[✔]' if v else ':red[✘]'} {k}" for k, v in res["checks"].items()))
+        if res.get("why"):
+            st.markdown(f"**Why no answer:** {res['why']}")
+        if res.get("intro_source"):
+            st.caption(f"Intro: {res['intro_source']}; support check: {res.get('support_check')}")
 
 
 c1, c2 = st.columns([1, 2])

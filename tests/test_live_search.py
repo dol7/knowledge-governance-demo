@@ -134,3 +134,17 @@ def test_b3_resolved_conflict_answers_again():
     workflow.resolve_conflict(eid, "dana", "U-RX-002", "prices can change; the FAQ is wrong")
     r = search.search("tasha", q)
     assert r["outcome"] == "answer" and ids(r) == ["U-RX-002"]
+
+
+def test_d04_case2_expired_wording_says_withdrawn():
+    f = FIX["expire_disclaimer"]
+    store.execute("UPDATE units SET expires=? WHERE id=?", (f["expires"], f["unit_id"]))
+    r = search.search("tasha", "pricing disclaimer", as_of=f["as_of"])
+    assert r["units"] == [] and r["message"] == search.WITHDRAWN
+    assert r["withdrawn_units"] == ["U-RX-002"]
+
+
+def test_trust_layers_returned_with_an_answer():
+    r = search.search("tasha", "rx pricing disclamer")
+    assert r["scope"] == ["pharmacy"] and r["query_expanded"]
+    assert all(r["checks"].values())
