@@ -2,7 +2,9 @@
 
 Made-up data. Live models. 3 run(s) from scratch; counts, not percentages. Last run: scenario-20261219T203044. Regenerate: `POST /scenario/run?runs=3` or `python -m api.scenario 3`.
 
-**Checks passed per run: 54, 54, 51 of 54.** Last run: 29 model calls; tokens in/out 19932/2456.
+**Checks passed per run: 54, 54, 51 of 54.**
+
+**Deployed (Render, 2026-12-19, run scenario-20261219T211415, 1 run): 54 of 54** (35 model calls; tokens in/out 19572/2275). Every tier full, G1–G7 all met. Last run: 29 model calls; tokens in/out 19932/2456.
 
 | Who decides (brief p. 12) | Checks passed, last run |
 |---|---|

@@ -4,6 +4,25 @@ A prototype of a governed knowledge platform for a health plan's member-service 
 
 All data is made up. No real member, provider or claims data is used.
 
+## Live demo
+
+- UI: https://knowledge-hub-ui.onrender.com
+- API: https://knowledge-hub-api-dbyi.onrender.com (interactive docs at `/docs`, health at `/health`)
+
+Free Render instances sleep when idle: the first request can take about 50 seconds. Open `/health` on the API and the UI a minute before presenting. A small rate limit applies (see "Demo rate limit").
+
+Deployed check (2026-12-19, commit 91e4266): all 11 UI pages load against the live API; the scenario passed 54 of 54 checks in one run (35 model calls, about 36 seconds).
+
+## Demo script (about 5 minutes)
+
+1. **Reset demo** page: one click, back to the starting state.
+2. **Scenario** page (first page): the "Rx pricing disclaimer" case from three documents and three wordings to one approved unit. Step through it, or "Run the whole scenario" to see every check, tagged by who decides (AI decides, AI recommends, human only).
+3. **Search**: as Tasha, ask "Rx pricing disclaimer": one unit, cited, word for word, with its checks under "How this answer was found". Switch to Leo: the same question is declined; his knowledge base doesn't hold it. Tick "Also show what the other channel would get": member chat gets the same unit and hash.
+4. **Approvals**: try to publish the legal line as the author (refused by the API), then as Dana (Legal). After scenario step 12, Dana resolves the conflict between two approved wordings: she keeps one, and the other is withdrawn.
+5. **Gap queue**: "Sort questions" splits unanswered questions into answered now, held in another knowledge base, and real gaps; the gaps cluster into one proposed unit for the author, never published by the model.
+6. **Drift**: "Change the source line", then "Run drift check now"; the old approved version keeps serving with an "Under review" badge while the fix goes to the approver.
+7. **Evals**: counts, not percentages: search log, golden set, zero-tolerance checks, and the judges scored by TPR/TNR.
+
 ## Run locally
 
 ```bash
