@@ -1,0 +1,80 @@
+{
+  "note": "All people and data are made up.",
+  "knowledge_bases": {
+    "pharmacy": "Pharmacy knowledge base",
+    "insurance": "Insurance knowledge base"
+  },
+  "roles": [
+    {
+      "id": "tasha",
+      "name": "Tasha",
+      "role": "Pharmacy advocate",
+      "reads": [
+        "pharmacy"
+      ],
+      "can": [
+        "search"
+      ]
+    },
+    {
+      "id": "leo",
+      "name": "Leo",
+      "role": "Insurance advocate",
+      "reads": [
+        "insurance"
+      ],
+      "can": [
+        "search"
+      ]
+    },
+    {
+      "id": "member_chat",
+      "name": "Member chat",
+      "role": "Member-facing channel",
+      "reads": [
+        "pharmacy"
+      ],
+      "member_facing_only": true,
+      "can": [
+        "search"
+      ]
+    },
+    {
+      "id": "priya",
+      "name": "Priya",
+      "role": "Author (Knowledge Ops)",
+      "reads": [
+        "pharmacy",
+        "insurance"
+      ],
+      "can": [
+        "ingest",
+        "review_proposals",
+        "write_units"
+      ]
+    },
+    {
+      "id": "dana",
+      "name": "Dana",
+      "role": "Legal approver",
+      "reads": [
+        "pharmacy",
+        "insurance"
+      ],
+      "can": [
+        "approve_legal",
+        "retire",
+        "resolve_conflict"
+      ]
+    },
+    {
+      "id": "sam",
+      "name": "Sam",
+      "role": "Platform admin",
+      "reads": [],
+      "can": [
+        "decide_access"
+      ]
+    }
+  ]
+}

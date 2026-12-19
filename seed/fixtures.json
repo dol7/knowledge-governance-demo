@@ -1,0 +1,26 @@
+{
+  "note": "Loaded only by specific test cases or demo buttons, never at start.",
+  "conflict_unit": {
+    "id": "U-RX-090",
+    "title": "Pricing FAQ",
+    "type": "faq",
+    "knowledge_base": "pharmacy",
+    "verbatim": false,
+    "member_facing": false,
+    "status": "approved",
+    "version": 1,
+    "effective": "2026-01-01",
+    "approved_by": "priya",
+    "text": "Prices for covered drugs are fixed for the whole plan year."
+  },
+  "source_edit_disclaimer": {
+    "doc_id": "DOC-RX-001",
+    "line": 2,
+    "new_text": "[Verbatim (Legal)] Prices for covered drugs can change during the plan year. What you pay depends on your plan, your pharmacy, your coverage stage and whether you use a preferred pharmacy."
+  },
+  "expire_disclaimer": {
+    "unit_id": "U-RX-002",
+    "expires": "2026-06-30",
+    "as_of": "2026-07-01"
+  }
+}

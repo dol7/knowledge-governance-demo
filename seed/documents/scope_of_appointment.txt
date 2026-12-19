@@ -1,0 +1,3 @@
+# Scope of Appointment (SOA) procedure
+# doc_id: DOC-INS-001 | knowledge_base: insurance | version: 2 | effective: 2026-01-01 | owner: Knowledge Ops
+1 [Procedure] Before the appointment, confirm the topics the member agreed to discuss and record the signed scope form.

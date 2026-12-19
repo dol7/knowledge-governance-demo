@@ -1,0 +1,6 @@
+# Rx Education Script
+# doc_id: DOC-RX-001 | knowledge_base: pharmacy | version: 3 | effective: 2026-01-01 | owner: Knowledge Ops
+1 [Greeting] Thank the member, confirm their identity, and state the purpose of the call.
+2 [Verbatim (Legal)] Prices for covered drugs can change during the plan year. What you pay depends on your plan, your pharmacy and your coverage stage.
+3 Tell the member that drug prices can change before they fill.
+4 [Verbatim (Legal)] Thank you for calling. You can find this information in writing in your plan materials.

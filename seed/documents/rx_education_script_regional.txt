@@ -1,0 +1,5 @@
+# Rx Education Script (regional copy)
+# doc_id: DOC-RX-002 | knowledge_base: pharmacy | version: 1 | effective: 2025-07-01 | owner: Regional team
+1 [Greeting] Thank the member, confirm their identity, and state the purpose of the call.
+2 [Verbatim (Legal)] Drug prices may change during the year. What you pay depends on your plan and pharmacy.
+3 [Procedure] Refill timing can change during the plan year, depending on your pharmacy.
