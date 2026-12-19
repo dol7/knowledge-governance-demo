@@ -55,6 +55,11 @@ class SupportCheck(BaseModel):
     unsupported_sentences: list[str]
 
 
+class BinaryVerdict(BaseModel):
+    verdict: Literal["PASS", "FAIL"]
+    reason: str
+
+
 class GapProposal(BaseModel):
     title: str
     proposed_text: str
@@ -132,15 +137,21 @@ def extract_units(doc_title: str, numbered_lines: dict[int, dict]) -> Extraction
     return claude_parse(EXTRACT_MODEL, EXTRACT_SYSTEM, f"Document: {doc_title}\n\n{body}", Extraction, effort="medium")
 
 
-SUPPORT_SYSTEM = """You check whether a composed answer is fully supported by the cited approved units.
-A sentence is supported only if its meaning is stated in a unit or its approved metadata. Report every sentence that is not."""
+# The support checker runs in the serving path. Its prompt and input shape are the ones validated on the
+# held-out grounding set (evals/judge_validation.md: TPR 7/7, TNR 8/8, two runs). tests/test_eval_checks.py
+# fails if this prompt drifts from evals/judge_prompts.py v1.
+SUPPORT_SYSTEM = ("You check whether a composed answer is fully supported by the cited approved units.\n"
+                  "A sentence is supported only if its meaning is stated in a unit or its approved metadata.\n"
+                  "Return verdict PASS if every sentence is supported, otherwise FAIL, and a one-line reason. Nothing else.")
 
 
 def support_check(answer: str, units: list[dict]) -> SupportCheck:
+    """Binary grounding check on the WHOLE composed answer (intro plus the unit texts), the validated shape."""
     cited = "\n".join(f"[{u['id']}] (approved metadata: type {u.get('type', 'unknown')}"
                       f"{'; verbatim, must be read word for word' if u.get('verbatim') else ''}) {u['text']}"
                       for u in units)
-    return claude_parse(CLASSIFY_MODEL, SUPPORT_SYSTEM, f"Units:\n{cited}\n\nAnswer:\n{answer}", SupportCheck)
+    v = claude_parse(CLASSIFY_MODEL, SUPPORT_SYSTEM, f"UNITS:\n{cited}\n\nANSWER:\n{answer}", BinaryVerdict)
+    return SupportCheck(supported=v.verdict == "PASS", unsupported_sentences=[] if v.verdict == "PASS" else [v.reason])
 
 
 GAP_SYSTEM = """Draft ONE proposed knowledge unit that would answer the clustered member-service questions.

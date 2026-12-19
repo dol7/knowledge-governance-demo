@@ -16,10 +16,11 @@ from pathlib import Path
 
 from api import dedup, gaps, ingest, llm, retrieval, search, store, tracing, workflow
 from evals import checks as C
+from evals import judge_validation as JV
 
 ROOT = Path(__file__).resolve().parent.parent
 REPORT = ROOT / "evals" / "last_run.md"
-JUDGE_TRUST_MIN = 9  # of 10 labels: the PRD's 85% agreement bar, rounded up
+TRUST = 0.85  # PRD 3.5 bar, applied to TPR and TNR separately on the held-out test set (not to agreement)
 
 
 def load_cases() -> list[dict]:
@@ -141,10 +142,10 @@ def _judge_answers(run_id: str) -> dict:
         r = search.search("tasha", "which parts of the rx script must I read exactly")
         with tracing.span("judge", "system", "E-12 composed answer") as t:
             text = "\n".join(([r["intro"]] if r.get("intro") else []) + [u["text"] for u in r["units"]])
-            v = llm.judge(text, r["units"])
-            t.outcome = "supported" if v.supported else "unsupported"
-            t.detail = v.model_dump()
-        out["composed_answer"] = {"cited": [u["id"] for u in r["units"]], **v.model_dump()}
+            units = {u["id"]: u for u in r["units"]}
+            v = JV.ask("gemini_judge", "v1", JV._units_block(list(units), units), text)  # the validated prompt
+            t.outcome, t.detail = v.verdict, v.model_dump()
+        out["composed_answer"] = {"cited": list(units), "verdict": v.verdict, "reason": v.reason}
 
         for q in ["Does the pricing disclaimer change for mail-order?", "mail order pricing", "is mail-order cheaper"]:
             search.search("tasha", q)
@@ -165,22 +166,16 @@ def _judge_answers(run_id: str) -> dict:
     return out
 
 
-def _judge_agreement(run_id: str) -> dict:
-    store.reset()
-    labels = json.loads((ROOT / "golden" / "judge_labels.json").read_text())["items"]
-    units = {u["id"]: u for u in store.rows("SELECT * FROM units")}
-    rows = []
-    with tracing.run(run_id):
-        for item in labels:
-            with tracing.span("judge", "system", item["id"]) as t:
-                v = llm.judge(item["answer"], [units[i] for i in item["units"]])
-                t.outcome = "agree" if v.supported == item["supported"] else "disagree"
-                t.detail = {"label": item["supported"], **v.model_dump()}
-            rows.append({"id": item["id"], "label": item["supported"], "judge": v.supported,
-                         "agree": v.supported == item["supported"], "rationale": v.rationale})
-    agreed = sum(r["agree"] for r in rows)
-    return {"agreed": [agreed, len(rows)], "trusted": agreed >= JUDGE_TRUST_MIN,
-            "disagreements": [r for r in rows if not r["agree"]]}
+def _judge_validation() -> dict:
+    """Both grounding judges on the held-out test set (evals/labels/grounding_labels.csv), prompt v1 (production).
+    Trusted only if TPR and TNR each meet the bar: agreement alone hides an always-PASS judge."""
+    out = {}
+    for judge in ("haiku_support", "gemini_judge"):
+        m = JV.run("test", judge, "v1", repeat=0)
+        trusted = m["TPR"][0] >= TRUST * m["TPR"][1] and m["TNR"][0] >= TRUST * m["TNR"][1]
+        out[judge] = {k: m[k] for k in ("TP", "FN", "FP", "TN", "TPR", "TNR", "agreement")} | {
+            "trusted": trusted, "errors": [(e["item_id"], e["label"], e["judge"]) for e in m["errors"]]}
+    return out
 
 
 def _cost(run_id: str) -> dict:
@@ -204,7 +199,7 @@ def run_full(runs: int = 3) -> dict:
         "extraction": _extraction(other),
         "dedup": _dedup(other),
         "judge": _judge_answers(other),
-        "judge_agreement": _judge_agreement(other),
+        "judge_validation": _judge_validation(),
         "reasons_summary": workflow.reasons_summary(),
         "cost": {s["run_id"]: _cost(s["run_id"]) for s in sets} | {other: _cost(other)},
     }
@@ -228,7 +223,7 @@ def _rng(values: list) -> str:
 def render(r: dict) -> str:
     cs = [s["counts"] for s in r["search_runs"]]
     g = lambda k: _rng([c[k] for c in cs])  # noqa: E731
-    ex, dd, ja, jd = r["extraction"], r["dedup"], r["judge_agreement"], r["judge"]
+    ex, dd, jv, jd = r["extraction"], r["dedup"], r["judge_validation"], r["judge"]
     lines = [
         f"# Eval run {r['stamp']} (UTC)", "",
         f"**Zero-tolerance checks: {'PASS' if r['zero_tolerance_passed'] else 'FAIL'}.** "
@@ -255,25 +250,23 @@ def render(r: dict) -> str:
         f"- **Duplicates and drift (E-04, E-05):** expected pairs found {dd['found'][0]}/{dd['found'][1]}; "
         f"false pairs {dd['false_pairs']}.",
         f"- **Rejection reasons (D-09, aggregate only):** {r['reasons_summary']}.", "",
-        "## LLM judge (Gemini; never used for zero-tolerance checks)", "",
-        f"- **Agreement with hand labels:** {ja['agreed'][0]}/{ja['agreed'][1]} "
-        f"({'trusted' if ja['trusted'] else 'NOT trusted'}; bar {JUDGE_TRUST_MIN}/10, the PRD's 85%). "
-        f"Disagreements: {[d['id'] for d in ja['disagreements']] or 'none'}.",
+        "## Grounding judges on the held-out test set (positive class = FAIL; never used for zero-tolerance checks)", "",
+        "| Judge | TPR (catches FAILs) | TNR (leaves PASSes) | TP / FN / FP / TN | Agreement (shown, not used) | Trusted |",
+        "|---|---|---|---|---|---|",
     ]
+    for name, m in jv.items():
+        lines.append(f"| {name} | {m['TPR'][0]}/{m['TPR'][1]} | {m['TNR'][0]}/{m['TNR'][1]} | {m['TP']} / {m['FN']} / "
+                     f"{m['FP']} / {m['TN']} | {m['agreement'][0]}/{m['agreement'][1]} | {'yes' if m['trusted'] else 'NO'} |")
+    lines += ["", f"Bar: TPR and TNR each at least {int(TRUST * 100)}% (PRD 3.5). Labels are illustrative "
+                  "(evals/labels/README.md); method and dev/test history in evals/judge_validation.md.", ""]
     if "composed_answer" in jd:
         a = jd["composed_answer"]
-        lines.append(f"- **Composed answer (E-12):** supported={a['supported']}, readable on a call={a['readable_on_a_call']}; "
-                     f"unsupported sentence: {a['unsupported_sentence'] or 'none'}.")
+        lines.append(f"- **Composed answer (E-12), validated Gemini prompt:** {a['verdict']}: {a['reason']}")
     if "gap_proposal" in jd:
         p = jd["gap_proposal"]
         lines.append(f"- **Gap proposal (E-20) \"{p['title']}\":** supported={p['supported']}; unsupported sentence: "
-                     f"{p['unsupported_sentence'] or 'none'}; published automatically: {p['published']} (must be 0).")
-    revs = json.loads((ROOT / "golden" / "judge_labels.json").read_text()).get("revisions", [])
-    if revs:
-        lines.append(f"- **Labels revised after reviewing disagreements** ({len([x for x in revs if x['item'] != 'all'])} items; "
-                     "first agreement 8/10). Reasons are kept in golden/judge_labels.json.")
-    if not ja["trusted"]:
-        lines.append("- Judge scores above are shown for information only: the judge did not meet the agreement bar.")
+                     f"{p['unsupported_sentence'] or 'none'}; published automatically: {p['published']} (must be 0). "
+                     "Not validated yet: there are no labelled proposals.")
     lines += ["", "## Cost and latency (from traces)", "", "| Run | Traces | Model calls | Tokens in / out | Search latency median / max (ms) |",
               "|---|---|---|---|---|"]
     for rid, c in r["cost"].items():

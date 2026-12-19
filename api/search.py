@@ -169,12 +169,12 @@ def _search(role: str, query: str, as_of: str | None = None) -> dict:
 
     intro, support, intro_source = "", None, None
     if len(units) > 1:
-        # A model-written intro is served only if it passes the support check; otherwise code writes it
-        # from approved metadata (no new facts). Traces showed the checker rejects true metadata sentences
-        # ("two units are marked as verbatim") in about 6 of 10 runs, so dropping the intro made it a coin flip.
+        # A model-written intro is served only if the whole composed answer passes the support check (the
+        # validated prompt and shape); otherwise code writes the intro from approved metadata (no new facts).
         if ev.intro.strip():
             try:
-                sc = llm.support_check(ev.intro, units)
+                composed = "\n".join([ev.intro] + [u["text"] for u in units])
+                sc = llm.support_check(composed, units)
                 support = "pass" if sc.supported else "fail"
             except llm.LLMUnavailable:
                 support = "unavailable"

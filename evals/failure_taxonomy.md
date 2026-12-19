@@ -1,5 +1,40 @@
 # Failure taxonomy (from traces and build runs)
 
+## Recount from the labelled traces (source of truth)
+
+**Labels:** `evals/labels/trace_labels.csv`, 56 traces, each with a note, a PASS/FAIL and a category. They are illustrative, drafted by Claude, owner to review. The 28 eval questions were run twice: evidence check off ("before"), then on ("after"). Reproduce with `python -m evals.recount_taxonomy`.
+
+| Arm | PASS | FAIL |
+|---|---|---|
+| before (evidence check off) | 18 | 10 |
+| after (evidence check on) | 28 | 0 |
+
+| Rank | Category | Labelled FAILs | Impact | Frequency × impact | Code check tied to it |
+|---|---|---|---|---|---|
+| 1 | **F1** Answers when nothing in scope answers | 6 | 3 | 18 | `expected_outcome` |
+| 2 | **F3** Multi-part question answered with one unit | 2 | 3 | 6 | `expected_units` |
+| 3 | **F2** Wrong unit ranked first | 2 | 2 | 4 | `expected_units` |
+| watch | **F8** Answered on partial evidence | 0 (4 passes flagged) | 2 | n/a | Search page must show the label (step 8) |
+
+**Code checks against the labels** (positive class = FAIL): TPR **10/10**, TNR **46/46**.
+- Caveat: the checks and the labels share the same answer key (the expected results in the search log and golden set), so this shows consistency, not independence.
+
+**The agreement trap, on these labels:** an always-PASS judge agrees on **46/56**, with TPR **0/10**.
+
+**Labels against the first taxonomy (the "only now, compare" step):** 1 of 10 failures differs.
+- Q-13 ("SOA steps" asked by the pharmacy advocate) was F2 (wrong unit) in the first draft.
+- Labelled trace by trace, it's **F1**: nothing in her scope answers it, so any answer is an over-answer.
+- F1 rises from 5 to 6, and F2 falls from 3 to 2 (Q-04 and G-02).
+
+**F10 update:**
+- Validating the support checker (`evals/judge_validation.md`) showed production was running an *unvalidated* configuration: a different output shape, checking the intro on its own.
+- Switching to the validated prompt and shape raised the true-intro pass rate from 4–5/10 to 9/10.
+- The code-template fallback stays.
+
+---
+
+## First draft (from traces and build history, before trace labelling)
+
 **Method:**
 1. Read the traces first and write notes, then name categories, then count.
 2. Rank by **frequency × impact**:
