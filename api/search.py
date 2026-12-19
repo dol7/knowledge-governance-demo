@@ -49,7 +49,10 @@ EVIDENCE_SYSTEM = """You check whether approved knowledge units answer an advoca
 - Choose ONLY units that directly answer the question. Sharing a topic is not enough: if the question asks
   something the units do not state (a different channel, product, condition or number), answer with none.
 - A short keyword search (a few words naming a subject, not a full question) asks for the unit on that subject:
-  choose the unit whose subject it names.
+  choose the unit whose subject it names. Every word counts: if the search adds a qualifier the units do not
+  cover (a channel, delivery method, product, plan or place, for example "mail order pricing" when no unit
+  mentions mail order), the units do not answer it: answer with none. A general unit is not an answer to a
+  narrower search (F14).
 - If the question asks for several parts (for example "which parts must I read"), choose every unit needed.
 - evidence: strong = the chosen units fully answer; partial = they answer part; none = they do not answer.
 - intro: when two or more units are chosen, one short sentence introducing them, stating no facts beyond the units.

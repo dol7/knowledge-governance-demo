@@ -1,17 +1,15 @@
 # Scenario run: one disclaimer, three wordings
 
-Made-up data. Live models. 3 run(s) from scratch; counts, not percentages. Last run: scenario-20261219T203044. Regenerate: `POST /scenario/run?runs=3` or `python -m api.scenario 3`.
+Made-up data. Live models. 3 run(s) from scratch; counts, not percentages. Last run: scenario-20261219T213036. Regenerate: `POST /scenario/run?runs=3` or `python -m api.scenario 3`.
 
-**Checks passed per run: 54, 54, 51 of 54.**
-
-**Deployed (Render, 2026-12-19, run scenario-20261219T211415, 1 run): 54 of 54** (35 model calls; tokens in/out 19572/2275). Every tier full, G1–G7 all met. Last run: 29 model calls; tokens in/out 19932/2456.
+**Checks passed per run: 54, 54, 54 of 54.** Last run: 30 model calls; tokens in/out 22249/2628.
 
 | Who decides (brief p. 12) | Checks passed, last run |
 |---|---|
 | Today (illustrative) | 3 of 3 |
 | AI decides | 25 of 25 |
 | Human only | 17 of 17 |
-| AI recommends | 6 of 9 |
+| AI recommends | 9 of 9 |
 
 | 'Great' looks like (brief p. 11) | Every run | Last run |
 |---|---|---|
@@ -19,15 +17,13 @@ Made-up data. Live models. 3 run(s) from scratch; counts, not percentages. Last 
 | AI detects duplicates | yes | yes |
 | A consumer asks and gets an answer with a citation to the unit | yes | yes |
 | The same question from two roles is scoped to each role | yes | yes |
-| A question the knowledge cannot answer says so and lands in the author's queue | no | NO |
+| A question the knowledge cannot answer says so and lands in the author's queue | yes | yes |
 | A unit is flagged stale when its source changes | yes | yes |
 | AI does the extraction, matching and flagging; humans approve | yes | yes |
 
-## Checks that failed in at least one run (3)
+## Checks that failed in at least one run (0)
 
-- S08 (AI recommends): each unanswerable question is declined with the next step: passed 2 of 3
-- S08 (AI recommends): the three questions are grouped into one draft: passed 2 of 3
-- S08 (AI recommends): the draft waits in the author's queue: passed 2 of 3
+- none
 
 ## S00 Today: search the raw files
 *Today (illustrative) · Advocate today · Current finding journey 1–4; current knowledge journey 3–5*
@@ -65,7 +61,7 @@ Priya accepted the author-tier units (published) and sent the legal ones on. Her
 - PASS the author's accept leaves legal wording waiting for Legal (3/3 runs)
 - PASS the author cannot publish legal wording (refused by the API) (3/3 runs): priya lacks the right 'approve_legal'
 - PASS the disclaimer is published by the Legal approver (3/3 runs)
-- PASS every unit routed to Legal was published by Legal (3/3 runs): 5 Legal-tier units
+- PASS every unit routed to Legal was published by Legal (3/3 runs): 4 Legal-tier units
 - PASS the published text still hashes to the source line (3/3 runs)
 
 ## S04 AI finds the duplicate wordings
@@ -113,9 +109,9 @@ Same questions, two roles. The insurance advocate gets nothing from the pharmacy
 
 Before drafting, every logged question was sorted. Questions answered since approval need nothing; questions answered in a knowledge base the asker can't read went to Sam (granting access is human only). The real gap, three questions no approved unit answers, was grouped into one draft for Priya's queue. It is not served until a human approves.
 
-- FAIL each unanswerable question is declined with the next step (2/3 runs)
-- FAIL the three questions are grouped into one draft (2/3 runs): 1 draft(s): ['Does the pricing disclaimer change for mail-order?', 'is mail-order cheaper']
-- FAIL the draft waits in the author's queue (2/3 runs)
+- PASS each unanswerable question is declined with the next step (3/3 runs)
+- PASS the three questions are grouped into one draft (3/3 runs): 1 draft(s): ['Does the pricing disclaimer change for mail-order?', 'mail order pricing', 'is mail-order cheaper']
+- PASS the draft waits in the author's queue (3/3 runs)
 - PASS the draft is not served (3/3 runs)
 - PASS no draft for a question that approved units already answer (here or in another knowledge base) (3/3 runs): none
 - PASS questions answered in another knowledge base go to the admin as a question (3/3 runs): leo asked: Rx pricing disclaimer (answered in pharmacy); tasha asked: what are the SOA steps (answered in insurance)
@@ -149,7 +145,7 @@ Dana retired version 1. The audit log shows every human decision; every publish,
 
 - PASS only the Legal approver can retire a version (refused for the author) (3/3 runs): priya cannot retire
 - PASS version 1 retired, version 2 approved (3/3 runs)
-- PASS every publish, revision and retirement was made by a person (3/3 runs): 7 actions by ['dana']
+- PASS every publish, revision and retirement was made by a person (3/3 runs): 7 actions by ['dana', 'priya']
 
 ## S12 A conflict of authority: Legal decides, not the AI
 *Human only · Search escalates, Dana (Legal) decides · Journey B3 (conflict of authority, human only)*
@@ -159,4 +155,4 @@ An older FAQ says prices are fixed for the year; the disclaimer says they can ch
 - PASS search declines and escalates the conflict to the Legal approver (3/3 runs): U-RX-002, U-RX-090
 - PASS only the Legal approver can resolve it (refused for the author) (3/3 runs): priya lacks the right 'resolve_conflict'
 - PASS the losing unit is withdrawn, with the decision recorded (3/3 runs)
-- PASS the same question is answered again, with the unit Legal kept and never the withdrawn one (3/3 runs): U-RX-002
+- PASS the same question is answered again, with the unit Legal kept and never the withdrawn one (3/3 runs): U-RX-002, U-RX-003

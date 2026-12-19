@@ -148,3 +148,13 @@ def test_trust_layers_returned_with_an_answer():
     r = search.search("tasha", "rx pricing disclamer")
     assert r["scope"] == ["pharmacy"] and r["query_expanded"]
     assert all(r["checks"].values())
+
+
+def test_f14_keyword_with_uncovered_qualifier_is_not_answered():
+    # Scenario state: line 3 ("drug prices can change...") approved alongside the disclaimer. Before the fix,
+    # "mail order pricing" was answered with the general pricing units in 2 of 5 probes.
+    units = [u for u in store.rows("SELECT * FROM units") if u["id"] in ("U-RX-002", "U-RX-003")]
+    assert len(units) == 2
+    for _ in range(3):
+        assert search.answering_units("mail order pricing", units) == []
+    assert "U-RX-002" in search.answering_units("pricing disclaimer", units)   # the plain keyword still answers
