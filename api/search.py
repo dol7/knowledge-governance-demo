@@ -16,6 +16,7 @@ Order of operations (every step before the model is code):
 from __future__ import annotations
 
 import json
+import os
 import re
 from typing import Literal
 
@@ -125,13 +126,22 @@ def _search(role: str, query: str, as_of: str | None = None) -> dict:
     if not shortlist:
         return _decline(role, query, "no unit above the retrieval floor", meta)
 
+    if os.environ.get("KH_DEMO_DISABLE_EVIDENCE_CHECK") == "true":
+        # Demo/eval only (default off): the "before" behaviour, a score-threshold search that answers with the
+        # top unit. Used to produce before/after traces on the same questions, never on the deployed service.
+        if (t := tracing.current()) is not None:
+            t.detail["evidence_check"] = "disabled (demo flag)"
+        ev = Evidence(answering_unit_ids=[shortlist[0]["id"]], evidence="strong", intro="")
+    else:
+        ev = None
     units_txt = "\n".join(
         f"[{u['id']}] {u['title']} (type: {u['type']}"
         f"{'; must be read word for word' if u['verbatim'] else ''}): {u['text']}" for u in shortlist)
-    try:
-        ev = llm.claude_parse(llm.CLASSIFY_MODEL, EVIDENCE_SYSTEM, f"Question: {query}\n\nUnits:\n{units_txt}", Evidence)
-    except llm.LLMUnavailable as exc:
-        return _decline(role, query, f"evidence check unavailable ({exc})", meta)
+    if ev is None:
+        try:
+            ev = llm.claude_parse(llm.CLASSIFY_MODEL, EVIDENCE_SYSTEM, f"Question: {query}\n\nUnits:\n{units_txt}", Evidence)
+        except llm.LLMUnavailable as exc:
+            return _decline(role, query, f"evidence check unavailable ({exc})", meta)
     allowed = {u["id"] for u in shortlist}
     if (t := tracing.current()) is not None:
         t.detail.update({"evidence_raw_ids": ev.answering_unit_ids, "shortlist": sorted(allowed),
