@@ -280,8 +280,9 @@ def s08_gaps() -> dict:
     proposals = gaps.propose_from_gaps()
     mine = next((p for p in proposals if set(qs) <= set(p["questions"])), None)
     status = store.rows("SELECT status FROM proposals WHERE id=?", (mine["proposal"],))[0]["status"] if mine else None
-    again = search.search("tasha", qs[0])
+    # Read the sorted log before the re-check below: that search logs the question again, unsorted.
     log = store.rows("SELECT role, query, triage, triage_units_json FROM gap_log ORDER BY id")
+    again = search.search("tasha", qs[0])
     known = {_fx()["scenario_today"]["query"].lower(), _fx()["scenario_today"]["scope_question"].lower()}
     drafted_known = [q for p in proposals for q in p["questions"] if q.lower() in known]
     access = store.rows("SELECT * FROM escalations WHERE kind='access_question' AND assigned_to='sam'")
